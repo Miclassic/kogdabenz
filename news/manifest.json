@@ -21,14 +21,14 @@
    "ret:4"
   ],
   "deficit": [
-   "deficit:5",
-   "deficit:3",
-   "deficit:4",
-   "deficit:5",
    "deficit:6",
    "deficit:2",
+   "deficit:0",
+   "deficit:1",
+   "deficit:6",
    "deficit:7",
-   "deficit:0"
+   "deficit:3",
+   "deficit:4"
   ],
   "acc": [
    "acc:5",
@@ -225,5 +225,18 @@
  "deficit-sochi-20261129": "2026-11-29T01:56:33.142Z",
  "deficit-krasnodar-20261129": "2026-11-29T01:56:33.142Z",
  "deficit-spb-20261129": "2026-11-29T01:56:33.142Z",
- "tochnost-20261129": "2026-11-29T01:56:33.142Z"
+ "tochnost-20261129": "2026-11-29T01:56:33.142Z",
+ "deficit-novorossiysk-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-anapa-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-stavropol-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-maykop-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-rostov-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-krymsk-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-vsevolozhsk-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-kolpino-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-vnovgorod-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-petrozavodsk-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-gatchina-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-novocheboksarsk-20261129": "2026-11-29T14:00:59.528Z",
+ "deficit-cheboksary-20261129": "2026-11-29T14:00:59.528Z"
 }
