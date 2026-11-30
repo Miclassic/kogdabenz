@@ -1,14 +1,14 @@
 {
- "generated": "2026-11-29T21:00:00.000Z",
+ "generated": "2026-11-30T09:00:00.000Z",
  "region": "south",
  "totals": {
   "total": 622,
-  "known": 224,
-  "a92": 5,
-  "a95": 5,
-  "adt": 4,
-  "q": 0,
-  "wins": 75,
+  "known": 264,
+  "a92": 19,
+  "a95": 15,
+  "adt": 20,
+  "q": 2,
+  "wins": 136,
   "cities": 11
  },
  "cities": [
@@ -16,24 +16,12 @@
    "key": "sochi",
    "name": "Сочи",
    "total": 50,
-   "known": 22,
+   "known": 24,
    "a92": 0,
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 2,
-   "level": "r"
-  },
-  {
-   "key": "novorossiysk",
-   "name": "Новороссийск",
-   "total": 34,
-   "known": 12,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 9,
+   "wins": 3,
    "level": "r"
   },
   {
@@ -45,7 +33,7 @@
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 1,
+   "wins": 4,
    "level": "r"
   },
   {
@@ -57,31 +45,19 @@
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 3,
+   "wins": 5,
    "level": "r"
   },
   {
    "key": "maykop",
    "name": "Майкоп",
    "total": 22,
-   "known": 8,
+   "known": 9,
    "a92": 0,
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 3,
-   "level": "r"
-  },
-  {
-   "key": "gelendzhik",
-   "name": "Геленджик",
-   "total": 10,
-   "known": 5,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 1,
+   "wins": 4,
    "level": "r"
   },
   {
@@ -97,40 +73,52 @@
    "level": "r"
   },
   {
-   "key": "rostov",
-   "name": "Ростов-на-Дону",
-   "total": 143,
-   "known": 65,
-   "a92": 2,
-   "a95": 2,
-   "adt": 1,
-   "q": 0,
-   "wins": 17,
-   "level": "r"
-  },
-  {
    "key": "krasnodar",
    "name": "Краснодар",
    "total": 148,
-   "known": 70,
+   "known": 79,
    "a92": 3,
-   "a95": 3,
-   "adt": 3,
+   "a95": 2,
+   "adt": 5,
    "q": 0,
-   "wins": 24,
+   "wins": 35,
+   "level": "r"
+  },
+  {
+   "key": "novorossiysk",
+   "name": "Новороссийск",
+   "total": 34,
+   "known": 15,
+   "a92": 1,
+   "a95": 1,
+   "adt": 1,
+   "q": 0,
+   "wins": 8,
    "level": "r"
   },
   {
    "key": "stavropol",
    "name": "Ставрополь",
    "total": 106,
-   "known": 12,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
+   "known": 30,
+   "a92": 4,
+   "a95": 3,
+   "adt": 3,
    "q": 0,
-   "wins": 15,
-   "level": "n"
+   "wins": 31,
+   "level": "r"
+  },
+  {
+   "key": "rostov",
+   "name": "Ростов-на-Дону",
+   "total": 143,
+   "known": 73,
+   "a92": 11,
+   "a95": 9,
+   "adt": 11,
+   "q": 2,
+   "wins": 44,
+   "level": "r"
   },
   {
    "key": "armavir",
@@ -141,7 +129,19 @@
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 0,
+   "wins": 1,
+   "level": "n"
+  },
+  {
+   "key": "gelendzhik",
+   "name": "Геленджик",
+   "total": 10,
+   "known": 4,
+   "a92": 0,
+   "a95": 0,
+   "adt": 0,
+   "q": 0,
+   "wins": 1,
    "level": "n"
   }
  ]
