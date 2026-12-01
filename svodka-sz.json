@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-01T01:00:00.000Z",
+ "generated": "2026-12-01T21:00:00.000Z",
  "region": "nw",
  "totals": {
   "total": 688,
-  "known": 77,
-  "a92": 0,
-  "a95": 0,
-  "adt": 0,
-  "q": 1,
-  "wins": 164,
+  "known": 243,
+  "a92": 2,
+  "a95": 2,
+  "adt": 3,
+  "q": 0,
+  "wins": 99,
   "cities": 14
  },
  "cities": [
@@ -16,55 +16,67 @@
    "key": "spb",
    "name": "Санкт-Петербург",
    "total": 459,
-   "known": 71,
+   "known": 189,
    "a92": 0,
    "a95": 0,
    "adt": 0,
-   "q": 1,
-   "wins": 130,
-   "level": "n"
+   "q": 0,
+   "wins": 82,
+   "level": "r"
   },
   {
    "key": "kolpino",
    "name": "Колпино",
    "total": 41,
-   "known": 2,
+   "known": 15,
    "a92": 0,
    "a95": 0,
-   "adt": 0,
+   "adt": 1,
    "q": 0,
-   "wins": 9,
-   "level": "n"
+   "wins": 5,
+   "level": "r"
   },
   {
-   "key": "vnovgorod",
-   "name": "Великий Новгород",
-   "total": 40,
-   "known": 1,
+   "key": "gatchina",
+   "name": "Гатчина",
+   "total": 29,
+   "known": 8,
    "a92": 0,
    "a95": 0,
    "adt": 0,
    "q": 0,
    "wins": 6,
-   "level": "n"
-  },
-  {
-   "key": "petrozavodsk",
-   "name": "Петрозаводск",
-   "total": 37,
-   "known": 1,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 3,
-   "level": "n"
+   "level": "r"
   },
   {
    "key": "vsevolozhsk",
    "name": "Всеволожск",
    "total": 16,
-   "known": 2,
+   "known": 5,
+   "a92": 0,
+   "a95": 0,
+   "adt": 0,
+   "q": 0,
+   "wins": 0,
+   "level": "r"
+  },
+  {
+   "key": "vnovgorod",
+   "name": "Великий Новгород",
+   "total": 40,
+   "known": 13,
+   "a92": 2,
+   "a95": 2,
+   "adt": 2,
+   "q": 0,
+   "wins": 3,
+   "level": "r"
+  },
+  {
+   "key": "petrozavodsk",
+   "name": "Петрозаводск",
+   "total": 37,
+   "known": 5,
    "a92": 0,
    "a95": 0,
    "adt": 0,
@@ -73,27 +85,51 @@
    "level": "n"
   },
   {
-   "key": "gatchina",
-   "name": "Гатчина",
-   "total": 29,
-   "known": 0,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 6,
-   "level": "n"
-  },
-  {
    "key": "vyborg",
    "name": "Выборг",
    "total": 15,
-   "known": 0,
+   "known": 2,
    "a92": 0,
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 4,
+   "wins": 2,
+   "level": "n"
+  },
+  {
+   "key": "kirishi",
+   "name": "Кириши",
+   "total": 7,
+   "known": 1,
+   "a92": 0,
+   "a95": 0,
+   "adt": 0,
+   "q": 0,
+   "wins": 0,
+   "level": "n"
+  },
+  {
+   "key": "volhov",
+   "name": "Волхов",
+   "total": 7,
+   "known": 1,
+   "a92": 0,
+   "a95": 0,
+   "adt": 0,
+   "q": 0,
+   "wins": 0,
+   "level": "n"
+  },
+  {
+   "key": "sosnovybor",
+   "name": "Сосновый Бор",
+   "total": 6,
+   "known": 4,
+   "a92": 0,
+   "a95": 0,
+   "adt": 0,
+   "q": 0,
+   "wins": 0,
    "level": "n"
   },
   {
@@ -105,7 +141,7 @@
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 2,
+   "wins": 0,
    "level": "n"
   },
   {
@@ -118,42 +154,6 @@
    "adt": 0,
    "q": 0,
    "wins": 0,
-   "level": "n"
-  },
-  {
-   "key": "kirishi",
-   "name": "Кириши",
-   "total": 7,
-   "known": 0,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 1,
-   "level": "n"
-  },
-  {
-   "key": "volhov",
-   "name": "Волхов",
-   "total": 7,
-   "known": 0,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 0,
-   "level": "n"
-  },
-  {
-   "key": "sosnovybor",
-   "name": "Сосновый Бор",
-   "total": 6,
-   "known": 0,
-   "a92": 0,
-   "a95": 0,
-   "adt": 0,
-   "q": 0,
-   "wins": 2,
    "level": "n"
   },
   {

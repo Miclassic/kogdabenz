@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-01T01:00:00.000Z",
+ "generated": "2026-12-01T21:00:00.000Z",
  "region": "ch",
  "totals": {
   "total": 111,
-  "known": 2,
-  "a92": 0,
+  "known": 13,
+  "a92": 1,
   "a95": 0,
   "adt": 0,
   "q": 0,
-  "wins": 5,
+  "wins": 4,
   "cities": 9
  },
  "cities": [
@@ -16,24 +16,24 @@
    "key": "cheboksary",
    "name": "Чебоксары",
    "total": 50,
-   "known": 2,
-   "a92": 0,
+   "known": 12,
+   "a92": 1,
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 4,
-   "level": "n"
+   "wins": 3,
+   "level": "r"
   },
   {
    "key": "novocheboksarsk",
    "name": "Новочебоксарск",
    "total": 17,
-   "known": 0,
+   "known": 1,
    "a92": 0,
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 0,
+   "wins": 1,
    "level": "n"
   },
   {
@@ -45,7 +45,7 @@
    "a95": 0,
    "adt": 0,
    "q": 0,
-   "wins": 1,
+   "wins": 0,
    "level": "n"
   },
   {
