@@ -21,14 +21,14 @@
    "ret:4"
   ],
   "deficit": [
-   "deficit:5",
-   "deficit:3",
-   "deficit:1",
-   "deficit:5",
    "deficit:0",
    "deficit:4",
    "deficit:7",
-   "deficit:2"
+   "deficit:2",
+   "deficit:6",
+   "deficit:7",
+   "deficit:3",
+   "deficit:1"
   ],
   "acc": [
    "acc:0",
@@ -41,7 +41,8 @@
    "acc:3"
   ],
   "queue": [
-   "queue:1"
+   "queue:1",
+   "queue:5"
   ]
  },
  "volna-uhod-south-20261121": "2026-11-21T09:26:59.484Z",
@@ -346,5 +347,10 @@
  "deficit-novorossiysk-20261205": "2026-12-05T08:53:12.428Z",
  "deficit-stavropol-20261205": "2026-12-05T08:53:12.428Z",
  "deficit-gatchina-20261205": "2026-12-05T08:53:12.428Z",
- "deficit-petrozavodsk-20261205": "2026-12-05T08:53:12.428Z"
+ "deficit-petrozavodsk-20261205": "2026-12-05T08:53:12.428Z",
+ "deficit-armavir-20261205": "2026-12-05T17:51:12.822Z",
+ "deficit-krymsk-20261205": "2026-12-05T17:51:12.822Z",
+ "ocheredi-anapa-20261205": "2026-12-05T17:51:12.822Z",
+ "deficit-maykop-20261205": "2026-12-05T17:51:12.822Z",
+ "deficit-vsevolozhsk-20261205": "2026-12-05T17:51:12.822Z"
 }
