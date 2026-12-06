@@ -1,49 +1,50 @@
 {
  "used": {
   "loss": [
-   "loss:3",
-   "loss:7",
-   "loss:3",
    "loss:4",
    "loss:1",
    "loss:2",
    "loss:5",
-   "loss:0"
+   "loss:0",
+   "loss:6",
+   "loss:3",
+   "loss:7"
   ],
   "ret": [
-   "ret:3",
-   "ret:1",
-   "ret:2",
    "ret:0",
    "ret:4",
    "ret:2",
    "ret:5",
-   "ret:6"
+   "ret:6",
+   "ret:7",
+   "ret:3",
+   "ret:1"
   ],
   "deficit": [
-   "deficit:0",
-   "deficit:3",
-   "deficit:1",
    "deficit:5",
-   "deficit:2",
+   "deficit:6",
    "deficit:4",
    "deficit:7",
-   "deficit:2"
+   "deficit:2",
+   "deficit:4",
+   "deficit:0",
+   "deficit:3"
   ],
   "acc": [
-   "acc:2",
    "acc:4",
    "acc:5",
    "acc:1",
    "acc:7",
    "acc:6",
    "acc:3",
-   "acc:5"
+   "acc:5",
+   "acc:0"
   ],
   "queue": [
    "queue:1",
    "queue:5",
-   "queue:4"
+   "queue:4",
+   "queue:3"
   ]
  },
  "volna-uhod-south-20261121": "2026-11-21T09:26:59.484Z",
@@ -375,5 +376,25 @@
  "deficit-gatchina-20261206": "2026-12-06T14:15:33.963Z",
  "deficit-vsevolozhsk-20261206": "2026-12-06T14:15:33.963Z",
  "deficit-vnovgorod-20261206": "2026-12-06T14:15:33.963Z",
- "deficit-cheboksary-20261206": "2026-12-06T14:15:33.963Z"
+ "deficit-cheboksary-20261206": "2026-12-06T14:15:33.963Z",
+ "volna-uhod-south-20261207": "2026-12-06T23:07:50.874Z",
+ "volna-vozvrat-south-20261207": "2026-12-06T23:07:50.874Z",
+ "volna-uhod-northwest-20261207": "2026-12-06T23:07:50.874Z",
+ "volna-vozvrat-northwest-20261207": "2026-12-06T23:07:50.874Z",
+ "volna-uhod-chuvashia-20261207": "2026-12-06T23:07:50.874Z",
+ "volna-vozvrat-chuvashia-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-sochi-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-novorossiysk-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-anapa-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-maykop-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-krasnodar-20261207": "2026-12-06T23:07:50.874Z",
+ "ocheredi-krasnodar-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-rostov-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-vnovgorod-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-gatchina-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-vsevolozhsk-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-spb-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-kolpino-20261207": "2026-12-06T23:07:50.874Z",
+ "deficit-cheboksary-20261207": "2026-12-06T23:07:50.874Z",
+ "tochnost-20261207": "2026-12-06T23:07:50.874Z"
 }
