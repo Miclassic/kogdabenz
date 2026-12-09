@@ -22,13 +22,13 @@
   ],
   "deficit": [
    "deficit:7",
-   "deficit:5",
-   "deficit:6",
-   "deficit:1",
-   "deficit:0",
    "deficit:2",
    "deficit:4",
-   "deficit:0"
+   "deficit:0",
+   "deficit:3",
+   "deficit:0",
+   "deficit:5",
+   "deficit:6"
   ],
   "acc": [
    "acc:1",
@@ -44,7 +44,8 @@
    "queue:1",
    "queue:5",
    "queue:4",
-   "queue:3"
+   "queue:3",
+   "queue:7"
   ]
  },
  "volna-uhod-south-20261121": "2026-11-21T09:26:59.484Z",
@@ -427,5 +428,19 @@
  "volna-uhod-chuvashia-20261209": "2026-12-09T02:22:48.505Z",
  "volna-vozvrat-chuvashia-20261209": "2026-12-09T02:22:48.505Z",
  "deficit-sochi-20261209": "2026-12-09T02:22:48.505Z",
- "tochnost-20261209": "2026-12-09T02:22:48.505Z"
+ "tochnost-20261209": "2026-12-09T02:22:48.505Z",
+ "deficit-novorossiysk-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-anapa-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-maykop-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-rostov-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-krasnodar-20261209": "2026-12-09T18:45:40.847Z",
+ "ocheredi-krasnodar-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-stavropol-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-vnovgorod-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-gatchina-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-vsevolozhsk-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-kolpino-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-spb-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-petrozavodsk-20261209": "2026-12-09T18:45:40.847Z",
+ "deficit-cheboksary-20261209": "2026-12-09T18:45:40.847Z"
 }
