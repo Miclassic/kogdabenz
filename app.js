@@ -21676,7 +21676,1637 @@ function cardHtml(it) {
   s.textContent = L.join('');
   document.head.appendChild(s);
 })();
+// ============================================================
+// KB NEW YEAR 2027 v5 — РОВНЫЙ ЛЁД НА КРОМКЕ + БЫСТРЫЙ СКРОЛЛ
+// Период: 1 дек 2026 — 15 янв 2027 (вне дат сам выключается).
+//  • Лёд v5: сплошная ледяная кромка ровно на верхней границе плашки,
+//    округлые стекающие капли-сосульки (градиент userSpaceOnUse —
+//    кромка больше не исчезает), обрезка по радиусу карточки.
+//  • Производительность: сканер льда смотрит ТОЛЬКО добавленные узлы
+//    (дебаунс 350мс), полный обход — раз в 5с и только в простое;
+//    снег в DPR 1, замирает на время свайпа/скролла и в скрытой вкладке;
+//    декор-анимации ставятся на паузу во время свайпа панелей.
+//  • Оформлены: линза (#lentiBox), логотип+название сайта, тумблер
+//    вкладок (#mnWrap) и тумблер региона — снег, колпаки, огоньки.
+//  • Роспись «2027»+таймер прячется при открытом окне/шторке.
+//  • Гирлянда, шары, снег, аура, блики — как раньше, тапы живые.
+// УДАЛИ старый блок v4 перед вставкой. Вставить в САМЫЙ КОНЕЦ app.js.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbNY27v5) return;
+window.__kbNY27v5 = 1;
 
+// ---------- 1. Период и спокойный режим ----------
+var now0 = new Date();
+if (now0 < new Date(2026, 11, 1) || now0 > new Date(2027, 0, 15, 23, 59, 59)) return;
+var calm = false;
+try {
+  calm = (typeof liteMode !== 'undefined' && liteMode) ||
+         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+} catch (e) {}
+var NY_MS = Date.UTC(2026, 11, 31, 21, 0, 0); // 1 янв 2027 00:00 МСК
+var SHIFT = 92;
+
+// ---------- 2. Убираем следы v4 ----------
+try {
+  ['kbny4css', 'kbny4wall', 'kbnyGar4', 'kbnyAura4'].forEach(function (id) {
+    var el = document.getElementById(id); if (el) el.remove();
+  });
+  var oc = document.getElementById('kbny4snow');
+  if (oc) { oc.width = 0; oc.height = 0; oc.remove(); }
+  document.querySelectorAll('.kbny4-ice,.kbny4-sheen,.kbny3-ice,.kbny-cap').forEach(function (el) { el.remove(); });
+  document.querySelectorAll('[data-kbny4],[data-kbny4sheen],[data-kbny3]').forEach(function (el) {
+    delete el.dataset.kbny4; delete el.dataset.kbny4sheen; delete el.dataset.kbny3;
+  });
+} catch (e) {}
+document.body.classList.add('kb-ny27');
+
+// ---------- 3. Стили ----------
+var GRAB_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 10'%3E%3Cpath d='M2 2 Q32 12 62 2' fill='none' stroke='%232a3a5f' stroke-width='1.2'/%3E%3Ccircle cx='17' cy='6' r='4' fill='%23ef5350' opacity='.28'/%3E%3Ccircle cx='32' cy='7.2' r='4' fill='%23f5b82e' opacity='.28'/%3E%3Ccircle cx='47' cy='6' r='4' fill='%2319b77a' opacity='.28'/%3E%3Ccircle cx='17' cy='6' r='2.4' fill='%23ef5350'/%3E%3Ccircle cx='32' cy='7.2' r='2.4' fill='%23f5b82e'/%3E%3Ccircle cx='47' cy='6' r='2.4' fill='%2319b77a'/%3E%3Cellipse cx='2' cy='1.6' rx='2.2' ry='1.2' fill='%23fff'/%3E%3Cellipse cx='62' cy='1.6' rx='2.2' ry='1.2' fill='%23fff'/%3E%3C/svg%3E";
+var CSS = [
+'body.kb-ny27 .page{margin-top:' + SHIFT + 'px !important;}',
+'@media(max-width:899px){body.kb-ny27 .page{height:calc(100dvh - ' + SHIFT + 'px) !important;}}',
+'body.kb-ny27 #offlineBar{top:' + SHIFT + 'px;}',
+'body.offline.kb-ny27 .page{padding-top:calc(144px + env(safe-area-inset-top));}',
+'body.kb-ny27 #slimDropToast{top:calc(154px + env(safe-area-inset-top)) !important;}',
+'body.kb-ny27 .kb-reg-toast{top:calc(194px + env(safe-area-inset-top)) !important;}',
+// стена: плавно стекает в цвет страницы; роспись прячется при открытом окне
+'#kbny5wall{position:fixed;left:0;right:0;top:0;height:176px;z-index:2147482999;pointer-events:none;',
+'background:linear-gradient(180deg,rgba(226,236,250,.96) 0,rgba(226,236,250,.62) 60px,rgba(226,236,250,0) 168px);}',
+'body.kb-night #kbny5wall{background:linear-gradient(180deg,rgba(15,25,44,.94) 0,rgba(12,19,34,.6) 62px,rgba(11,18,32,0) 170px);}',
+'#kbny5wall svg{display:block;width:100%;height:176px;overflow:visible;transition:opacity .25s ease;}',
+'body.kbny5-modal #kbny5wall svg{opacity:0;}',
+'#kbny5wall .kbny5-paint{fill:rgba(23,49,94,.4);}',
+'#kbny5wall .kbny5-gold{fill:rgba(176,120,22,.42);}',
+'#kbny5wall .kbny5-swash{fill:rgba(23,49,94,.14);}',
+'body.kb-night #kbny5wall .kbny5-paint{fill:rgba(214,232,255,.72);}',
+'body.kb-night #kbny5wall .kbny5-gold{fill:rgba(255,224,138,.5);}',
+'body.kb-night #kbny5wall .kbny5-swash{fill:rgba(160,200,255,.14);}',
+// лёд v5: кромка на верхней границе, округлые стекающие капли
+'.kbny5-ice{position:absolute !important;top:0 !important;left:0 !important;right:0 !important;height:22px;',
+'pointer-events:none !important;z-index:6;margin:0 !important;padding:0 !important;',
+'border-top-left-radius:inherit;border-top-right-radius:inherit;overflow:hidden;}',
+'.kbny5-ice.kbny5-s{height:14px;}',
+'.kbny5-ice svg{display:block;width:100%;height:100%;}',
+'body.kb-night .kbny5-ice{opacity:.95;}',
+// линза: снег на рамке + огоньки + снежинка
+'.kbny5-lenti{position:absolute;inset:0;pointer-events:none;z-index:4;}',
+'.kbny5-lenti svg{position:absolute;left:0;top:0;width:100%;height:22px;display:block;}',
+// колпак Санты на логотипе и на активной вкладке
+'.kbny5-logo{position:relative !important;}',
+'.kbny5-logo::before{content:"";position:absolute;top:-7px;right:-6px;width:19px;height:13px;z-index:4;pointer-events:none;',
+'background:linear-gradient(180deg,#ff6b6b 0 68%,#fff 68% 100%);border-radius:2px 7px 2px 2px;transform:rotate(-14deg);',
+'box-shadow:0 2px 6px rgba(0,0,0,.3);}',
+'.kbny5-logo::after{content:"";position:absolute;top:-10px;right:-8px;width:7px;height:7px;z-index:5;pointer-events:none;',
+'background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.3);}',
+'body.kb-ny27 .slim-name{text-shadow:0 0 10px rgba(125,180,255,.35);}',
+'#mnWrap .mn-item{overflow:visible !important;}',
+'#mnWrap .mn-item.on .mn-ico::before{content:"";position:absolute;top:-5px;right:-5px;width:14px;height:10px;z-index:3;pointer-events:none;',
+'background:linear-gradient(180deg,#ff6b6b 0 68%,#fff 68% 100%);border-radius:2px 6px 2px 2px;transform:rotate(-14deg);}',
+'.kb-region-seg button.on::after{content:"";position:absolute;top:-6px;right:-3px;width:13px;height:9px;z-index:3;pointer-events:none;',
+'background:linear-gradient(180deg,#ff6b6b 0 68%,#fff 68% 100%);border-radius:2px 6px 2px 2px;transform:rotate(-14deg);}',
+// гирлянда
+'#kbnyGar5{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:60px;z-index:2147483001;pointer-events:none;}',
+'#kbnyGar5 svg{display:block;width:100%;height:60px;overflow:visible;}',
+'#kbnyGar5 .kbny-b,#kbnyGar5 .kbny-ball,#kbnyGar5 .kbny-charm{pointer-events:auto;cursor:pointer;}',
+'#kbnyGar5 .kbny-b{animation:kbnyTw5 2.4s ease-in-out infinite;}',
+'#kbnyGar5 .kbny-swing{transform-box:view-box;animation:kbnySwing5 3.8s ease-in-out infinite;}',
+'#kbnyGar5 .kbny-ball{animation-duration:3.4s;}',
+'#kbnyGar5 .kbny-charm{animation-duration:4.2s;}',
+'@keyframes kbnyTw5{0%,100%{opacity:.4}8%{opacity:1}20%{opacity:.55}}',
+'@keyframes kbnySwing5{0%,100%{transform:rotate(2.4deg)}50%{transform:rotate(-2.4deg)}}',
+'body.kb-night #kbnyGar5 .kbny-wire{stroke:#0c1424;}',
+'body.kb-night #kbnyGar5 .kbny-wirehi{stroke:rgba(148,180,255,.22);}',
+// ручка шторки — мини-гирлянда
+'body.kb-ny27 .sheet-grab{width:64px;height:10px;border-radius:0;background:url("' + GRAB_URI + '") center/contain no-repeat;}',
+// блик на главных кнопках
+'body.kb-ny27 .kb-go-btn,body.kb-ny27 .kb2-send,body.kb-ny27 .kb-mark-btn,body.kb-ny27 .kbs-btn.p,body.kb-ny27 .cta-btn.big:not(.ghost){position:relative;overflow:hidden;}',
+'body.kb-ny27 .kb-go-btn::after,body.kb-ny27 .kb2-send::after,body.kb-ny27 .kb-mark-btn::after,body.kb-ny27 .kbs-btn.p::after,body.kb-ny27 .cta-btn.big:not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(105deg,rgba(255,255,255,0),rgba(255,255,255,.45) 50%,rgba(255,255,255,0));transform:skewX(-20deg);animation:kbnyShine5 4.6s ease-in-out infinite;pointer-events:none;}',
+'@keyframes kbnyShine5{0%{left:-70%}55%{left:130%}100%{left:130%}}',
+// аура фона
+'#kbnyAura5{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.55;}',
+'body.kb-night #kbnyAura5{opacity:.85;}',
+'#kbnyAura5 i{position:absolute;border-radius:50%;}',
+'#kbnyAura5 .a1{width:70vmax;height:70vmax;left:-22vmax;top:-28vmax;background:radial-gradient(circle,rgba(25,183,122,.14),rgba(25,183,122,0) 65%);animation:kbnyDr5a 26s ease-in-out infinite alternate;}',
+'#kbnyAura5 .a2{width:64vmax;height:64vmax;right:-20vmax;bottom:-26vmax;background:radial-gradient(circle,rgba(239,83,80,.12),rgba(239,83,80,0) 65%);animation:kbnyDr5b 32s ease-in-out infinite alternate;}',
+'#kbnyAura5 .a3{width:52vmax;height:52vmax;left:24vw;top:30vh;background:radial-gradient(circle,rgba(57,124,255,.10),rgba(57,124,255,0) 65%);animation:kbnyDr5a 38s ease-in-out infinite alternate-reverse;}',
+'@keyframes kbnyDr5a{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(4vmax,3vmax,0) scale(1.08)}}',
+'@keyframes kbnyDr5b{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-4vmax,-3vmax,0) scale(1)}}',
+// во время свайпа панелей декор замирает — все кадры отдаём жесту
+'body.is-swiping #kbnyAura5 i,body.is-swiping #kbnyGar5 .kbny-b,body.is-swiping #kbnyGar5 .kbny-swing,',
+'body.is-swiping .kb-go-btn::after,body.is-swiping .kb2-send::after,body.is-swiping .kb-mark-btn::after,',
+'body.is-swiping .kbs-btn.p::after,body.is-swiping .cta-btn.big:not(.ghost)::after{animation-play-state:paused !important;}',
+// спокойный режим
+'body.kb-lite #kbnyGar5 .kbny-b,body.kb-lite #kbnyGar5 .kbny-swing,body.kb-lite #kbnyAura5 i,body.kb-lite .kb-go-btn::after,body.kb-lite .kb2-send::after,body.kb-lite .kb-mark-btn::after,body.kb-lite .kbs-btn.p::after,body.kb-lite .cta-btn.big:not(.ghost)::after{animation:none !important;}',
+'body.kb-lite #kbnyGar5 .kbny-b{opacity:.9;}',
+'@media (prefers-reduced-motion:reduce){#kbnyGar5 .kbny-b,#kbnyGar5 .kbny-swing,#kbnyAura5 i,.kb-go-btn::after,.kb2-send::after,.kb-mark-btn::after,.kbs-btn.p::after,.cta-btn.big:not(.ghost)::after{animation:none !important;}#kbnyGar5 .kbny-b{opacity:.9;}}'
+].join('');
+var st = document.createElement('style');
+st.id = 'kbny5css';
+st.textContent = CSS;
+document.head.appendChild(st);
+
+// ---------- 4. Сдвиг шапки (один раз, с учётом прошлых паков) ----------
+try {
+  var probe = document.getElementById('slimDrop') || document.getElementById('slimGeo');
+  var bar = probe;
+  while (bar && bar !== document.body) {
+    var pos = getComputedStyle(bar).position;
+    if (pos === 'fixed' || pos === 'sticky') break;
+    bar = bar.parentElement;
+  }
+  if (bar && bar !== document.body && !bar.dataset.kbnyShift5) {
+    var t = parseFloat(bar.style.top) || parseFloat(getComputedStyle(bar).top) || 0;
+    var add = bar.dataset.kbnyShift4 ? 0 : (bar.dataset.kbnyShift ? (SHIFT - 58) : (bar.style.top ? (SHIFT - 22) : SHIFT));
+    if (add) bar.style.top = (t + add) + 'px';
+    bar.dataset.kbnyShift5 = '1';
+  }
+} catch (e) {}
+
+// ---------- 5. Аура ----------
+var aura = document.createElement('div');
+aura.id = 'kbnyAura5';
+aura.setAttribute('aria-hidden', 'true');
+aura.innerHTML = '<i class="a1"></i><i class="a2"></i><i class="a3"></i>';
+document.body.appendChild(aura);
+
+// ---------- 6. Стена-роспись с таймером ----------
+var wall = document.createElement('div');
+wall.id = 'kbny5wall';
+wall.setAttribute('aria-hidden', 'true');
+document.body.appendChild(wall);
+var wallSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+wall.appendChild(wallSvg);
+var cdText = null, nyFired = false;
+
+function rng32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function buildWall() {
+  var w = window.innerWidth, cx = w / 2;
+  var P = [];
+  P.push('<defs><filter id="kbnyBrush5" x="-20%" y="-20%" width="140%" height="140%">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="0.012 0.09" numOctaves="2" seed="7" result="n"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="n" scale="6"/></filter></defs>');
+  P.push('<g filter="url(#kbnyBrush5)">');
+  P.push('<path class="kbny5-swash" d="M14 40 Q' + (cx - 120) + ' 30 ' + (cx - 96) + ' 38 Q' + (cx - 120) + ' 46 14 46 Z"/>');
+  P.push('<path class="kbny5-swash" d="M' + (w - 14) + ' 40 Q' + (cx + 120) + ' 30 ' + (cx + 96) + ' 38 Q' + (cx + 120) + ' 46 ' + (w - 14) + ' 46 Z"/>');
+  P.push('<path class="kbny5-swash" d="M' + (cx - 150) + ' 86 Q' + cx + ' 78 ' + (cx + 150) + ' 86 Q' + cx + ' 94 ' + (cx - 150) + ' 86 Z" opacity=".7"/>');
+  P.push('<text class="kbny5-gold" x="' + cx + '" y="48" text-anchor="middle" font-size="48" font-weight="900" letter-spacing="12" font-family="inherit">2027</text>');
+  P.push('<text id="kbny5cd" class="kbny5-paint" x="' + cx + '" y="76" text-anchor="middle" font-size="21" font-weight="800" letter-spacing="1.5" font-family="inherit">…</text>');
+  P.push('<text class="kbny5-swash" x="' + (cx - 170) + '" y="52" text-anchor="middle" font-size="26">❄</text>');
+  P.push('<text class="kbny5-swash" x="' + (cx + 170) + '" y="52" text-anchor="middle" font-size="26">❄</text>');
+  P.push('</g>');
+  wallSvg.setAttribute('viewBox', '0 0 ' + w + ' 176');
+  wallSvg.innerHTML = P.join('');
+  cdText = wallSvg.querySelector('#kbny5cd');
+  tickCd();
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function tickCd() {
+  if (!cdText) return;
+  var diff = NY_MS - Date.now();
+  if (diff <= 0) {
+    cdText.textContent = 'С НОВЫМ 2027 ГОДОМ! 🎉';
+    if (!nyFired) {
+      nyFired = true;
+      burst(window.innerWidth / 2, 70, ['#ffd56b', '#ef5350', '#19b77a', '#397cff', '#ffffff'], 40, 3);
+    }
+    return;
+  }
+  var d = Math.floor(diff / 86400000);
+  var h = Math.floor(diff % 86400000 / 3600000);
+  var m = Math.floor(diff % 3600000 / 60000);
+  var s = Math.floor(diff % 60000 / 1000);
+  cdText.textContent = 'ДО НГ · ' + d + 'Д ' + pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+}
+buildWall();
+setInterval(function () { if (!document.hidden) tickCd(); }, 1000);
+// роспись прячем, когда открыто любое окно или шторка
+setInterval(function () {
+  var open = !!document.querySelector('.hello-back.open,.install-back.open,.poll-back.open,.sheet.open,.react-back.open,.wn-zoom.open,#kbRateBack.open');
+  document.body.classList.toggle('kbny5-modal', open);
+}, 600);
+
+// ---------- 7. Гирлянда ----------
+var COLS = ['#ef5350', '#f5b82e', '#19b77a', '#397cff', '#7c6dff'];
+var BALLS = ['#ef5350', '#397cff', '#19b77a', '#f5b82e'];
+var gar = document.createElement('div');
+gar.id = 'kbnyGar5';
+gar.setAttribute('aria-hidden', 'true');
+document.body.appendChild(gar);
+var garSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+gar.appendChild(garSvg);
+function qP(x0, x1, cx, cy, t) {
+  var a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+  return { x: a * x0 + b * cx + c * x1, y: a * 2 + b * cy + c * 2 };
+}
+function buildGarland() {
+  var w = window.innerWidth, ay = 2, sag = 12;
+  var n = Math.max(3, Math.min(6, Math.round(w / 150)));
+  var sw = w / n, idx = 0, P = [], ornX = [];
+  var R = rng32(2027);
+  function wireY(x) {
+    var s = Math.max(0, Math.min(n - 1, Math.floor(x / sw)));
+    return qP(s * sw, (s + 1) * sw, (s + 0.5) * sw, ay + sag * 2, (x - s * sw) / sw).y;
+  }
+  P.push('<defs><radialGradient id="kbnyBallG5" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset=".55" stop-color="rgba(255,255,255,0)"/></radialGradient></defs>');
+  var ballSw = [0, n - 1]; if (n >= 5) ballSw.push(1, n - 2);
+  function ornPoint(s) {
+    var mid = (s + 0.5) * sw;
+    var t = Math.abs(mid - w / 2) < 78 ? (mid < w / 2 ? 0.2 : 0.8) : 0.5;
+    return qP(s * sw, (s + 1) * sw, (s + 0.5) * sw, ay + sag * 2, t);
+  }
+  for (var s = 0; s < n; s++) {
+    var x0 = s * sw, x1 = (s + 1) * sw, cx = (x0 + x1) / 2, cy = ay + sag * 2;
+    var d = 'M' + x0.toFixed(1) + ' ' + ay + ' Q' + cx.toFixed(1) + ' ' + cy + ' ' + x1.toFixed(1) + ' ' + ay;
+    P.push('<path class="kbny-wire" d="' + d + '" fill="none" stroke="#2a3a5f" stroke-width="1.6" stroke-linecap="round"/>');
+    P.push('<path class="kbny-wirehi" d="' + d + '" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".6"/>');
+    P.push('<circle cx="' + x0.toFixed(1) + '" cy="' + ay + '" r="2" fill="#2a3a5f"/>');
+    P.push('<ellipse cx="' + x0.toFixed(1) + '" cy="1.4" rx="2.6" ry="1.3" fill="#fff" opacity=".92"/>');
+    var hasMid = ballSw.indexOf(s) >= 0;
+    var ts = hasMid ? [.12, .27, .73, .88] : [.12, .27, .42, .58, .73, .88];
+    for (var k = 0; k < ts.length; k++) {
+      var p = qP(x0, x1, cx, cy, ts[k]);
+      var nearOrn = false;
+      for (var o = 0; o < ornX.length; o++) if (Math.abs(p.x - ornX[o]) < 12) nearOrn = true;
+      if (nearOrn) continue;
+      var col = COLS[idx % COLS.length], by = p.y + 7.2;
+      P.push('<g class="kbny-b" style="animation-delay:' + (-idx * 0.16).toFixed(2) + 's">' +
+        '<line x1="' + p.x.toFixed(1) + '" y1="' + p.y.toFixed(1) + '" x2="' + p.x.toFixed(1) + '" y2="' + (p.y + 3).toFixed(1) + '" stroke="#2a3a5f" stroke-width="1"/>' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="7.5" fill="' + col + '" opacity=".22"/>' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4.6" fill="' + col + '" opacity=".3"/>' +
+        '<rect x="' + (p.x - 1.6).toFixed(1) + '" y="' + (p.y + 2).toFixed(1) + '" width="3.2" height="2.4" rx=".8" fill="#64748b"/>' +
+        '<ellipse cx="' + p.x.toFixed(1) + '" cy="' + by.toFixed(1) + '" rx="3" ry="4.4" fill="' + col + '"/>' +
+        '<ellipse cx="' + (p.x - .9).toFixed(1) + '" cy="' + (by - 1.3).toFixed(1) + '" rx="1.1" ry="1.9" fill="#fff" opacity=".8"/></g>');
+      idx++;
+    }
+    for (var q = 0; q < 2; q++) {
+      var ip = qP(x0, x1, cx, cy, q ? 0.68 : 0.32);
+      var il = 4 + R() * 5, iw = 1.4 + R() * 1.2;
+      P.push('<path d="M' + (ip.x - iw).toFixed(1) + ' ' + ip.y.toFixed(1) +
+        ' C' + (ip.x - iw).toFixed(1) + ' ' + (ip.y + il * .5).toFixed(1) + ' ' + (ip.x - iw * .2).toFixed(1) + ' ' + (ip.y + il * .8).toFixed(1) + ' ' + ip.x.toFixed(1) + ' ' + (ip.y + il).toFixed(1) +
+        ' C' + (ip.x + iw * .2).toFixed(1) + ' ' + (ip.y + il * .8).toFixed(1) + ' ' + (ip.x + iw).toFixed(1) + ' ' + (ip.y + il * .5).toFixed(1) + ' ' + (ip.x + iw).toFixed(1) + ' ' + ip.y.toFixed(1) +
+        ' Z" fill="rgba(190,220,255,.55)"/>');
+    }
+  }
+  P.push('<circle cx="' + w + '" cy="' + ay + '" r="2" fill="#2a3a5f"/><ellipse cx="' + w + '" cy="1.4" rx="2.6" ry="1.3" fill="#fff" opacity=".92"/>');
+  for (var b = 0; b < ballSw.length; b++) {
+    var bp = ornPoint(ballSw[b]); ornX.push(bp.x);
+    var bc = BALLS[b % BALLS.length], bcy = bp.y + 20.6;
+    P.push('<g class="kbny-swing kbny-ball" style="transform-origin:' + bp.x.toFixed(1) + 'px ' + bp.y.toFixed(1) + 'px;animation-delay:' + (-b * 1.1).toFixed(1) + 's">' +
+      '<line x1="' + bp.x.toFixed(1) + '" y1="' + bp.y.toFixed(1) + '" x2="' + bp.x.toFixed(1) + '" y2="' + (bp.y + 10).toFixed(1) + '" stroke="#2a3a5f" stroke-width="1"/>' +
+      '<rect x="' + (bp.x - 2.6).toFixed(1) + '" y="' + (bp.y + 9).toFixed(1) + '" width="5.2" height="3.4" rx="1" fill="#8a94a6"/>' +
+      '<circle cx="' + bp.x.toFixed(1) + '" cy="' + bcy.toFixed(1) + '" r="7.4" fill="' + bc + '"/>' +
+      '<circle cx="' + bp.x.toFixed(1) + '" cy="' + bcy.toFixed(1) + '" r="7.4" fill="url(#kbnyBallG5)"/>' +
+      '<path d="M' + (bp.x - 7.2).toFixed(1) + ' ' + bcy.toFixed(1) + ' A7.2 7.2 0 0 0 ' + (bp.x + 7.2).toFixed(1) + ' ' + bcy.toFixed(1) + '" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.2"/>' +
+      '<ellipse cx="' + (bp.x - 2.4).toFixed(1) + '" cy="' + (bcy - 2.6).toFixed(1) + '" rx="2.2" ry="1.5" fill="#fff" opacity=".75"/></g>');
+  }
+  if (w >= 360) {
+    [[w / 2 - 105, '★', '#ffd56b'], [w / 2 + 105, '❄', '#9cc4ff']].forEach(function (c, i) {
+      var cy2 = wireY(c[0]); ornX.push(c[0]);
+      P.push('<g class="kbny-swing kbny-charm" style="transform-origin:' + c[0].toFixed(1) + 'px ' + cy2.toFixed(1) + 'px;animation-delay:' + (-i * 1.7).toFixed(1) + 's">' +
+        '<line x1="' + c[0].toFixed(1) + '" y1="' + cy2.toFixed(1) + '" x2="' + c[0].toFixed(1) + '" y2="' + (cy2 + 6).toFixed(1) + '" stroke="#2a3a5f" stroke-width="1"/>' +
+        '<text x="' + c[0].toFixed(1) + '" y="' + (cy2 + 17).toFixed(1) + '" text-anchor="middle" font-size="12" fill="' + c[2] + '">' + c[1] + '</text></g>');
+    });
+  }
+  garSvg.setAttribute('viewBox', '0 0 ' + w + ' 60');
+  garSvg.innerHTML = P.join('');
+}
+buildGarland();
+
+// ---------- 8. Снег + искры (DPR 1, замирает при свайпе/скролле) ----------
+var cvs = document.createElement('canvas');
+cvs.id = 'kbny5snow';
+cvs.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;transform:translateZ(0);';
+document.body.appendChild(cvs);
+var ctx = cvs.getContext('2d');
+var flakes = [], sparks = [], cleared = false, lastScroll = 0;
+document.addEventListener('scroll', function () { lastScroll = performance.now(); }, { capture: true, passive: true });
+function sizeCanvas() {
+  cvs.width = window.innerWidth;
+  cvs.height = window.innerHeight;
+}
+sizeCanvas();
+function seedFlakes() {
+  flakes = [];
+  var w = window.innerWidth, h = window.innerHeight;
+  var N = Math.max(18, Math.min(32, Math.round(w / 30)));
+  for (var i = 0; i < N; i++) {
+    var r = .8 + Math.random() * 2.4;
+    flakes.push({ x: Math.random() * w, y: Math.random() * h, r: r, s: .25 + r * .28, w: Math.random() * 6.28, a: Math.min(.85, .3 + r * .16), g: false });
+  }
+  for (var j = 0; j < 3; j++) {
+    flakes.push({ x: Math.random() * w, y: Math.random() * h, r: 4 + Math.random() * 3, s: .3 + Math.random() * .3, w: Math.random() * 6.28, a: .5, g: true, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .02 });
+  }
+}
+seedFlakes();
+function burst(x, y, colors, count, power) {
+  for (var i = 0; i < count; i++) {
+    var a = Math.random() * 6.28, v = (0.6 + Math.random()) * (power || 2);
+    sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, r: 1 + Math.random() * 2, c: colors[i % colors.length], life: 1 });
+  }
+  if (sparks.length > 140) sparks.splice(0, sparks.length - 140);
+}
+var lastT = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { lastT = t; return; }
+  var lite = false; try { lite = typeof liteMode !== 'undefined' && liteMode; } catch (e) {}
+  var swiping = document.body.classList.contains('is-swiping');
+  var scrolling = (t - lastScroll) < 120;
+  if (lite || calm || swiping || scrolling) {
+    if (!cleared && (lite || calm)) { ctx.clearRect(0, 0, cvs.width, cvs.height); cleared = true; }
+    lastT = t; return;
+  }
+  cleared = false;
+  var dt = Math.min(2.5, Math.max(.4, (t - lastT) / 16.7)); lastT = t;
+  var w = cvs.width, h = cvs.height;
+  ctx.clearRect(0, 0, w, h);
+  var wind = Math.sin(t / 9000) * .35;
+  for (var i = 0; i < flakes.length; i++) {
+    var f = flakes[i];
+    f.y += f.s * dt; f.w += .02 * dt; f.x += (Math.sin(f.w) * (.3 + f.r * .12) + wind) * dt;
+    if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+    if (f.x > w + 8) f.x = -8; else if (f.x < -8) f.x = w + 8;
+    if (f.g) {
+      f.rot += f.vr * dt;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      ctx.globalAlpha = f.a; ctx.fillStyle = '#eaf2ff';
+      ctx.font = (f.r * 2.4).toFixed(0) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('❄', 0, 0); ctx.restore();
+    } else {
+      if (f.r > 2) {
+        ctx.globalAlpha = f.a * .3; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.9, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = f.a; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+  }
+  for (var s = sparks.length - 1; s >= 0; s--) {
+    var p = sparks[s];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .12 * dt; p.life -= .02 * dt;
+    if (p.life <= 0) { sparks.splice(s, 1); continue; }
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+if (!calm) requestAnimationFrame(frame);
+
+// ---------- 9. Тапы по гирлянде ----------
+garSvg.addEventListener('click', function (e) {
+  var g = e.target.closest ? e.target.closest('.kbny-b,.kbny-ball,.kbny-charm') : null;
+  if (!g) return;
+  var r = g.getBoundingClientRect();
+  var x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (g.classList.contains('kbny-ball')) {
+    var c = g.querySelector('circle');
+    burst(x, y, [c ? c.getAttribute('fill') : '#f5b82e', '#ffffff'], 10, 2);
+  } else if (g.classList.contains('kbny-b')) {
+    var core = g.querySelector('ellipse');
+    burst(x, y, [core ? core.getAttribute('fill') : '#f5b82e', '#ffffff', '#ffd56b'], 8, 1.6);
+    var d = g.style.animationDelay;
+    g.style.animation = 'none'; g.style.opacity = '1';
+    setTimeout(function () { g.style.animation = ''; g.style.opacity = ''; g.style.animationDelay = d; }, 420);
+  } else {
+    burst(x, y, ['#9cc4ff', '#ffffff'], 8, 1.8);
+  }
+}, false);
+
+// ---------- 10. Лёд v5: кромка + округлые стекающие капли ----------
+function iceSvg(w, seed, small) {
+  var R = rng32(seed), gid = 'kbny5g' + seed;
+  var H = small ? 14 : 22, band = 2.6;
+  var P = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none">',
+    '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">',
+    '<stop offset="0" stop-color="rgba(255,255,255,.95)"/>',
+    '<stop offset=".35" stop-color="rgba(214,236,255,.75)"/>',
+    '<stop offset="1" stop-color="rgba(125,180,255,.18)"/></linearGradient></defs>'];
+  // сплошная кромка с волнистым округлым нижним краем
+  var n = Math.max(3, Math.round(w / 34)), step = w / n;
+  var d = 'M0 0 H' + w + ' V' + band;
+  for (var i = n - 1; i >= 0; i--) {
+    var x1 = (i + 1) * step, x0 = i * step, mid = (x0 + x1) / 2;
+    var dip = band + (small ? 2 : 3) + R() * (small ? 3 : 5);
+    d += ' C' + (x1 - step * .18).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (mid + step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + dip.toFixed(1);
+    d += ' C' + (mid - step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (x0 + step * .18).toFixed(1) + ' ' + band + ' ' + x0.toFixed(1) + ' ' + band;
+  }
+  d += ' Z';
+  P.push('<path d="' + d + '" fill="url(#' + gid + ')"/>');
+  // длинные сосульки с округлым кончиком
+  var ni = small ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 3);
+  for (var k = 0; k < ni; k++) {
+    var x = (k + .5) * w / ni + (R() - .5) * step * .6;
+    var len = (small ? 6 : 10) + R() * (small ? 5 : 9);
+    var rw = 2 + R() * 1.6, rt = .9 + R() * .7, y2 = band + len;
+    P.push('<path d="M' + (x - rw).toFixed(1) + ' ' + band +
+      ' C' + (x - rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x - rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' C' + (x + rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + band +
+      ' Z" fill="url(#' + gid + ')"/>');
+    P.push('<path d="M' + (x - rw * .35).toFixed(1) + ' ' + (band + 1) +
+      ' Q' + (x - rw * .3).toFixed(1) + ' ' + (band + len * .6).toFixed(1) + ' ' + (x - rt * .4).toFixed(1) + ' ' + (y2 - rt - 1).toFixed(1) +
+      '" stroke="rgba(255,255,255,.7)" stroke-width=".7" fill="none" stroke-linecap="round"/>');
+  }
+  P.push('<rect x="0" y="0" width="' + w + '" height="1" fill="rgba(255,255,255,.9)"/>');
+  P.push('</svg>');
+  return P.join('');
+}
+var ICE_SEL = '.pulse-card,.top3,.mf-plate,.ctm-card,#kbSvCard,.hello-pop,.poll-pop,.install-pop,.react-pop,.adv-card,.life-card,.wn-card,.kb-pred,.kb2-card,.kb-more,#kbRateCard,.kb-ip,.mquick,.shadow-card,#kbNearCard,#favFollowBar,.kb-bar,.ctm-tile,.kb-closebar,#lentiBox,#mnWrap,.kb-region-seg';
+var DENY = '.adv-facts,.adv-reactions,.adv-stale-warn,.kb-rt,.adv-fuelgrid,.f-tiles,.card-facts,.card-btns,.card-maprow,.kbc-status,.folk-card,.sc-rowline,.kb-why-our,.adv-top,.adv-addr,.kb2-fuels,.kb2-qgrid,.kb-wiz,.kb2-ack,.ctm-head,.ctm-legend,.hm-legend,.pulse-head,.nowcard-head,.adv-head,.kbny5-ice,.kbny5-lenti';
+function addIce(el, small) {
+  if (!el || el.dataset.kbny5) return;
+  el.dataset.kbny5 = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var w = el.offsetWidth || 200;
+  var seed = hash((el.className || '') + '|' + w + '|' + (el.id || ''));
+  var i = document.createElement('i');
+  i.className = 'kbny5-ice' + (small ? ' kbny5-s' : '');
+  i.setAttribute('aria-hidden', 'true');
+  i.innerHTML = iceSvg(w, seed, !!small);
+  el.insertBefore(i, el.firstChild);
+}
+function inDecor(n) {
+  return n && n.nodeType === 1 && n.closest &&
+    n.closest('#kbny5wall,#kbnyGar5,#kbnyAura5,#kbny5snow,.kbny5-ice,.kbny5-lenti');
+}
+function candidatesIn(root) {
+  var out = [];
+  if (!root || root.nodeType !== 1) return out;
+  if (root.matches && root.matches(ICE_SEL) && !root.matches(DENY)) out.push(root);
+  if (root.querySelectorAll) {
+    var list = root.querySelectorAll(ICE_SEL);
+    for (var i = 0; i < list.length; i++) if (!list[i].matches(DENY)) out.push(list[i]);
+  }
+  return out;
+}
+function iceBatch(els) {
+  var widths = [], i;
+  for (i = 0; i < els.length; i++) widths.push(els[i].offsetWidth || 200);
+  for (i = 0; i < els.length; i++) {
+    var el = els[i];
+    if (el.dataset.kbny5) continue;
+    el.dataset.kbny5 = '1';
+    try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+    var w = widths[i];
+    var small = el.classList.contains('ctm-tile') || el.id === 'mnWrap' || el.classList.contains('kb-region-seg') || el.offsetHeight < 80;
+    var seed = hash((el.className || '') + '|' + w + '|' + (el.id || ''));
+    var node = document.createElement('i');
+    node.className = 'kbny5-ice' + (small ? ' kbny5-s' : '');
+    node.setAttribute('aria-hidden', 'true');
+    node.innerHTML = iceSvg(w, seed, small);
+    el.insertBefore(node, el.firstChild);
+  }
+}
+// сканер: только добавленные узлы, дебаунс 350мс, не во время свайпа/скролла
+var pending = [], scanT = null;
+function processPending() {
+  scanT = null;
+  if (document.hidden || document.body.classList.contains('is-swiping') || (performance.now() - lastScroll) < 250) {
+    scanT = setTimeout(processPending, 400); return;
+  }
+  var set = pending; pending = [];
+  var els = [];
+  for (var i = 0; i < set.length; i++) {
+    var c = candidatesIn(set[i]);
+    for (var k = 0; k < c.length; k++) if (!c[k].dataset.kbny5) els.push(c[k]);
+  }
+  if (els.length) iceBatch(els);
+}
+new MutationObserver(function (muts) {
+  var touched = false;
+  for (var i = 0; i < muts.length; i++) {
+    var m = muts[i];
+    if (inDecor(m.target)) continue;
+    for (var j = 0; j < m.addedNodes.length; j++) {
+      var n = m.addedNodes[j];
+      if (n.nodeType === 1 && !inDecor(n)) { pending.push(n); touched = true; }
+    }
+  }
+  if (pending.length > 60) pending = pending.slice(-60);
+  if (touched && !scanT) scanT = setTimeout(processPending, 350);
+}).observe(document.body, { childList: true, subtree: true });
+// редкий полный обход + поиск трёх карточек по тексту — только в простое
+function slowSweep() {
+  if (document.hidden || document.body.classList.contains('is-swiping') || (performance.now() - lastScroll) < 400) return;
+  var list = document.querySelectorAll(ICE_SEL), els = [];
+  for (var i = 0; i < list.length; i++) {
+    var el = list[i];
+    if (!el.dataset.kbny5 && !el.matches(DENY)) els.push(el);
+  }
+  if (els.length) iceBatch(els);
+  // три карточки «Где бензин?/Когда привезут?/Возможно есть?» и модалки
+  var hosts = [];
+  var pc = document.querySelector('.pulse-card'); if (pc) hosts.push(pc);
+  var pops = document.querySelectorAll('.hello-pop.open,.poll-pop.open,.install-pop.open,.react-pop.open');
+  for (var p = 0; p < pops.length; p++) hosts.push(pops[p]);
+  var sb = document.getElementById('sheetBody'); if (sb) hosts.push(sb);
+  var LABELS = ['Где бензин?', 'Где сейчас бензин?', 'Когда привезут?', 'Возможно есть?'];
+  for (var h = 0; h < hosts.length; h++) {
+    var tw = document.createTreeWalker(hosts[h], NodeFilter.SHOW_TEXT, null), node;
+    while ((node = tw.nextNode())) {
+      var txt = node.nodeValue || '', hit = false;
+      for (var L = 0; L < LABELS.length; L++) if (txt.indexOf(LABELS[L]) >= 0) { hit = true; break; }
+      if (!hit) continue;
+      var el2 = node.parentElement;
+      while (el2 && el2 !== hosts[h]) {
+        var cs = getComputedStyle(el2);
+        if ((parseFloat(cs.borderRadius) || 0) >= 12 && el2.offsetHeight >= 60 && el2.offsetWidth >= 80 && el2.offsetWidth <= 560) break;
+        el2 = el2.parentElement;
+      }
+      if (el2 && el2 !== hosts[h] && !el2.dataset.kbny5) iceBatch([el2]);
+    }
+  }
+  // линза: снег + огоньки + снежинка
+  var lb = document.getElementById('lentiBox');
+  if (lb && !lb.querySelector('.kbny5-lenti')) {
+    var w = lb.offsetWidth || 320;
+    var dec = document.createElement('i');
+    dec.className = 'kbny5-lenti';
+    dec.setAttribute('aria-hidden', 'true');
+    dec.innerHTML = iceSvg(w, hash('lenti|' + w), false) +
+      '<svg viewBox="0 0 ' + w + ' 22" preserveAspectRatio="none" style="height:22px">' +
+      '<line x1="' + (w * .12) + '" y1="0" x2="' + (w * .12) + '" y2="5" stroke="#2a3a5f" stroke-width="1"/>' +
+      '<circle cx="' + (w * .12) + '" cy="8" r="3" fill="#ef5350"/>' +
+      '<line x1="' + (w * .5) + '" y1="0" x2="' + (w * .5) + '" y2="4" stroke="#2a3a5f" stroke-width="1"/>' +
+      '<circle cx="' + (w * .5) + '" cy="7" r="3" fill="#f5b82e"/>' +
+      '<line x1="' + (w * .86) + '" y1="0" x2="' + (w * .86) + '" y2="5" stroke="#2a3a5f" stroke-width="1"/>' +
+      '<circle cx="' + (w * .86) + '" cy="8" r="3" fill="#19b77a"/>' +
+      '<text x="' + (w - 12) + '" y="16" text-anchor="middle" font-size="10" fill="#9cc4ff" opacity=".85">❄</text></svg>';
+    lb.appendChild(dec);
+  }
+  // колпак на логотипе-капле
+  var probe2 = document.getElementById('slimDrop') || document.getElementById('slimGeo');
+  var bar2 = probe2;
+  while (bar2 && bar2 !== document.body) {
+    var p2 = getComputedStyle(bar2).position;
+    if (p2 === 'fixed' || p2 === 'sticky') break;
+    bar2 = bar2.parentElement;
+  }
+  if (bar2 && bar2 !== document.body) {
+    var use = bar2.querySelector('use[href="#i-drop"]');
+    var tile = use ? use.closest('button,div') : bar2.querySelector('[class*="logo"]');
+    if (tile && tile !== bar2) tile.classList.add('kbny5-logo');
+  }
+}
+setTimeout(slowSweep, 700);
+setInterval(slowSweep, 5000);
+
+// ---------- 11. Ресайз ----------
+var rzT = null;
+window.addEventListener('resize', function () {
+  clearTimeout(rzT);
+  rzT = setTimeout(function () {
+    sizeCanvas();
+    for (var i = 0; i < flakes.length; i++) {
+      if (flakes[i].x > window.innerWidth) flakes[i].x = Math.random() * window.innerWidth;
+    }
+    buildWall();
+    buildGarland();
+    var lb = document.getElementById('lentiBox');
+    if (lb) { var d = lb.querySelector('.kbny5-lenti'); if (d) d.remove(); }
+    document.querySelectorAll('.kbny5-ice').forEach(function (el) {
+      var host = el.parentElement;
+      if (host) { delete host.dataset.kbny5; el.remove(); }
+    });
+    slowSweep();
+  }, 250);
+});
+})();
+// ============================================================
+// KB NEW YEAR 2027 v6 — ДОПОЛНИТЕЛЬНЫЙ ПАК (НЕ ЗАМЕНЯЕТ v5)
+//  • Правая капля «проверка соединения»: колпак СНЯТ, лёд сверху возвращён.
+//  • Название «КогдаБенз» слева: морозное свечение + снежинка-суперскрипт,
+//    лёд на строке бренда, колпак Санты на ЛЕВОЙ капле-логотипе.
+//  • Три плашки «Где бензин?/Когда привезут?/Возможно есть?» и большая
+//    панель «Обстановка в городе»: лёд на кромке + морозный блик и
+//    снежинка ВНУТРИ (поиск по тексту/геометрии, классы v0.6 не нужны).
+//  • Модалки «Где сейчас бензин?» и姊妹ные: лёд на панели + лёд/блик
+//    на карточках АЗС внутри них.
+//  • Лёгкий: скан раз в 4с + дебаунс 700мс, только в простое (не при
+//    свайпе/скролле), градиент льда userSpaceOnUse (кромка не исчезает).
+// Вставить в САМЫЙ КОНЕЦ app.js, ПОСЛЕ блока v5. Ничего не удалять.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbNY27v6) return;
+window.__kbNY27v6 = 1;
+var now0 = new Date();
+if (now0 < new Date(2026, 11, 1) || now0 > new Date(2027, 0, 15, 23, 59, 59)) return;
+
+// ---------- 1. Стили ----------
+var CSS = [
+// снимаем колпак с правой капли (v5 может повторно вешать класс — гасим псевдо)
+'.kbny6-nohat::before,.kbny6-nohat::after{content:none !important;display:none !important;}',
+// колпак на ЛЕВОЙ капле-логотипе
+'.kbny6-logo{position:relative !important;}',
+'.kbny6-logo::before{content:"";position:absolute;top:-7px;right:-6px;width:19px;height:13px;z-index:4;pointer-events:none;',
+'background:linear-gradient(180deg,#ff6b6b 0 68%,#fff 68% 100%);border-radius:2px 7px 2px 2px;transform:rotate(-14deg);box-shadow:0 2px 6px rgba(0,0,0,.3);}',
+'.kbny6-logo::after{content:"";position:absolute;top:-10px;right:-8px;width:7px;height:7px;z-index:5;pointer-events:none;background:#fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.3);}',
+// название сайта: морозное свечение + снежинка сверху-справа (без сдвига вёрстки)
+'.kbny6-brand{position:relative !important;text-shadow:0 0 12px rgba(125,180,255,.5),0 0 2px rgba(255,255,255,.4);}',
+'.kbny6-brand::after{content:"❄";position:absolute;top:-7px;right:-13px;font-size:10px;line-height:1;color:#9cc4ff;text-shadow:0 0 6px rgba(190,220,255,.7);pointer-events:none;}',
+// лёд v6 (кромка на верхней границе, округлые капли)
+'.kbny6-ice{position:absolute !important;top:0 !important;left:0 !important;right:0 !important;height:22px;pointer-events:none !important;z-index:6;margin:0 !important;padding:0 !important;border-top-left-radius:inherit;border-top-right-radius:inherit;overflow:hidden;}',
+'.kbny6-ice.kbny6-s{height:14px;}',
+'.kbny6-ice svg{display:block;width:100%;height:100%;}',
+'body.kb-night .kbny6-ice{opacity:.95;}',
+// морозный блик внутри плашки
+'.kbny6-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 36%);}',
+// внутреннее убранство трёх плашек: мороз по углам + снежинка в углу
+'.kbny6-inner{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;',
+'background:radial-gradient(120% 60% at 50% -10%,rgba(255,255,255,.20),rgba(255,255,255,0) 60%),',
+'radial-gradient(40% 30% at 0% 0%,rgba(190,220,255,.16),rgba(190,220,255,0) 70%),',
+'radial-gradient(40% 30% at 100% 0%,rgba(190,220,255,.16),rgba(190,220,255,0) 70%);}',
+'.kbny6-inner::after{content:"❄";position:absolute;right:8px;bottom:6px;font-size:10px;line-height:1;color:rgba(255,255,255,.75);text-shadow:0 0 6px rgba(190,220,255,.6);}'
+].join('');
+var st = document.createElement('style');
+st.id = 'kbny6css';
+st.textContent = CSS;
+document.head.appendChild(st);
+
+// ---------- 2. Утилиты ----------
+function rng32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function iceSvg(w, seed, small) {
+  var R = rng32(seed), gid = 'kbny6g' + seed;
+  var H = small ? 14 : 22, band = 2.6;
+  var P = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none">',
+    '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">',
+    '<stop offset="0" stop-color="rgba(255,255,255,.95)"/>',
+    '<stop offset=".35" stop-color="rgba(214,236,255,.75)"/>',
+    '<stop offset="1" stop-color="rgba(125,180,255,.18)"/></linearGradient></defs>'];
+  var n = Math.max(3, Math.round(w / 34)), step = w / n;
+  var d = 'M0 0 H' + w + ' V' + band;
+  for (var i = n - 1; i >= 0; i--) {
+    var x1 = (i + 1) * step, x0 = i * step, mid = (x0 + x1) / 2;
+    var dip = band + (small ? 2 : 3) + R() * (small ? 3 : 5);
+    d += ' C' + (x1 - step * .18).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (mid + step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + dip.toFixed(1);
+    d += ' C' + (mid - step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (x0 + step * .18).toFixed(1) + ' ' + band + ' ' + x0.toFixed(1) + ' ' + band;
+  }
+  d += ' Z';
+  P.push('<path d="' + d + '" fill="url(#' + gid + ')"/>');
+  var ni = small ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 3);
+  for (var k = 0; k < ni; k++) {
+    var x = (k + .5) * w / ni + (R() - .5) * step * .6;
+    var len = (small ? 6 : 10) + R() * (small ? 5 : 9);
+    var rw = 2 + R() * 1.6, rt = .9 + R() * .7, y2 = band + len;
+    P.push('<path d="M' + (x - rw).toFixed(1) + ' ' + band +
+      ' C' + (x - rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x - rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' C' + (x + rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + band +
+      ' Z" fill="url(#' + gid + ')"/>');
+    P.push('<path d="M' + (x - rw * .35).toFixed(1) + ' ' + (band + 1) +
+      ' Q' + (x - rw * .3).toFixed(1) + ' ' + (band + len * .6).toFixed(1) + ' ' + (x - rt * .4).toFixed(1) + ' ' + (y2 - rt - 1).toFixed(1) +
+      '" stroke="rgba(255,255,255,.7)" stroke-width=".7" fill="none" stroke-linecap="round"/>');
+  }
+  P.push('<rect x="0" y="0" width="' + w + '" height="1" fill="rgba(255,255,255,.9)"/>');
+  P.push('</svg>');
+  return P.join('');
+}
+function addIce(el, small) {
+  if (!el || el.dataset.kbny6ice) return;
+  if (el.querySelector(':scope > .kbny5-ice')) return; // v5 уже положил — не дублируем
+  el.dataset.kbny6ice = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var w = el.offsetWidth || 200;
+  var seed = hash((el.className || '') + '|' + w + '|' + (el.id || ''));
+  var i = document.createElement('i');
+  i.className = 'kbny6-ice' + (small ? ' kbny6-s' : '');
+  i.setAttribute('aria-hidden', 'true');
+  i.innerHTML = iceSvg(w, seed, !!small);
+  el.insertBefore(i, el.firstChild);
+}
+function addSheen(el) {
+  if (!el || el.dataset.kbny6sheen) return;
+  el.dataset.kbny6sheen = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var i = document.createElement('i');
+  i.className = 'kbny6-sheen';
+  i.setAttribute('aria-hidden', 'true');
+  el.insertBefore(i, el.firstChild);
+}
+function addInner(el) {
+  if (!el || el.dataset.kbny6inner) return;
+  el.dataset.kbny6inner = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var i = document.createElement('i');
+  i.className = 'kbny6-inner';
+  i.setAttribute('aria-hidden', 'true');
+  el.insertBefore(i, el.firstChild);
+}
+function inDecor(n) {
+  return n && n.nodeType === 1 && n.closest &&
+    n.closest('#kbny5wall,#kbnyGar5,#kbnyAura5,#kbny5snow,.kbny5-ice,.kbny5-lenti,.kbny6-ice,.kbny6-sheen,.kbny6-inner');
+}
+function idle() {
+  return !document.hidden &&
+    !document.body.classList.contains('is-swiping') &&
+    (performance.now() - (window.__kbny6lastScroll || 0)) > 300;
+}
+document.addEventListener('scroll', function () { window.__kbny6lastScroll = performance.now(); }, { capture: true, passive: true });
+
+// ---------- 3. Бренд слева + правая капля ----------
+function fixBrand() {
+  // правая капля проверки соединения: колпак долой, лёд сверху
+  var conn = document.getElementById('slimDrop');
+  if (conn) {
+    var ct = conn.closest('button,div') || conn;
+    ct.classList.add('kbny6-nohat');
+    addIce(ct, true);
+  }
+  // название «КогдаБенз» (может быть разбито на «Когда»+«Бенз»)
+  var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), node, mark = null;
+  while ((node = tw.nextNode())) {
+    var v = node.nodeValue || '';
+    if (v.indexOf('Бенз') >= 0 || v.indexOf('КогдаБенз') >= 0) {
+      var p = node.parentElement;
+      while (p && p !== document.body) {
+        var t = (p.textContent || '').replace(/\s/g, '');
+        if (t.indexOf('КогдаБенз') >= 0 && t.length < 30 && p.offsetWidth < 260) { mark = p; break; }
+        p = p.parentElement;
+      }
+      if (mark) break;
+    }
+  }
+  if (!mark) return;
+  mark.classList.add('kbny6-brand');
+  // строка бренда (капля + название) — лёд на её верхнюю кромку
+  var row = mark.parentElement;
+  while (row && row !== document.body) {
+    if (row.querySelector('svg') && row.offsetWidth < 320) break;
+    row = row.parentElement;
+  }
+  if (row && row !== document.body) {
+    addIce(row, true);
+    var svg = row.querySelector('svg');
+    var tile = svg ? svg.closest('button,div') : null;
+    if (tile && tile !== row && !tile.classList.contains('kbny6-nohat')) tile.classList.add('kbny6-logo');
+  }
+}
+
+// ---------- 4. Три плашки + большая панель + модалки и их карточки ----------
+var LABELS = ['Где бензин?', 'Когда привезут?', 'Возможно есть?', 'Где сейчас бензин?'];
+function climbCard(el, minW, maxW, minH) {
+  while (el && el !== document.body) {
+    var cs = getComputedStyle(el);
+    var r = parseFloat(cs.borderRadius) || 0;
+    if (r >= 12 && el.offsetHeight >= minH && el.offsetWidth >= minW && el.offsetWidth <= maxW) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+function decorateInnerCards(panel) {
+  var kids = panel.querySelectorAll('*'), n = 0;
+  for (var k = 0; k < kids.length && n < 24; k++) {
+    var el = kids[k];
+    if (el.dataset.kbny6ice || inDecor(el)) continue;
+    if (el.offsetWidth < 110 || el.offsetHeight < 60) continue;
+    var cs = getComputedStyle(el);
+    if ((parseFloat(cs.borderRadius) || 0) < 12 || cs.position === 'fixed') continue;
+    if (el.parentElement && el.parentElement.closest('[data-kbny6ice]')) continue;
+    addIce(el, el.offsetHeight < 80);
+    addSheen(el);
+    n++;
+  }
+}
+function discover() {
+  if (!idle()) return;
+  fixBrand();
+  var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), node, hits = [];
+  while ((node = tw.nextNode())) {
+    var v = node.nodeValue || '';
+    for (var i = 0; i < LABELS.length; i++) {
+      if (v.indexOf(LABELS[i]) >= 0) { hits.push(node.parentElement); break; }
+    }
+    if (hits.length > 20) break;
+  }
+  for (var h = 0; h < hits.length; h++) {
+    var card = climbCard(hits[h], 80, 560, 60);
+    if (!card) continue;
+    addIce(card, card.offsetHeight < 80);
+    addSheen(card);
+    addInner(card);
+    // большая панель «Обстановка в городе» над плашками
+    var panel = climbCard(card.parentElement, 300, 1200, 200);
+    if (panel) addIce(panel, false);
+    // если это модалка — украшаем карточки АЗС внутри неё
+    if (card.offsetHeight >= 200 && card.offsetWidth >= 280) decorateInnerCards(card);
+  }
+}
+setTimeout(discover, 800);
+setInterval(discover, 4000);
+var t6 = null;
+new MutationObserver(function (muts) {
+  var touched = false;
+  for (var i = 0; i < muts.length; i++) {
+    var m = muts[i];
+    if (inDecor(m.target)) continue;
+    for (var j = 0; j < m.addedNodes.length; j++) {
+      var n = m.addedNodes[j];
+      if (n.nodeType === 1 && !inDecor(n)) { touched = true; break; }
+    }
+    if (touched) break;
+  }
+  if (touched && !t6) t6 = setTimeout(function () { t6 = null; discover(); }, 700);
+}).observe(document.body, { childList: true, subtree: true });
+})();
+// ============================================================
+// KB NEW YEAR 2027 v7 — САМОВОССТАНАВЛИВАЮЩИЙСЯ ЛЁД НА ВСЕХ ПЛАШКАХ
+// additive: НЕ заменяет v5/v6, а забирает лёд на себя.
+//  • Причина «появился и пропал»: старые паки помечали плашку флагом
+//    и после перерисовки innerHTML не возвращали лёд. v7 проверяет
+//    НАЛИЧИЕ узла льда: нет узла — кладёт заново (модалка, шторка,
+//    топ-3, живой синк — всё самолечится за ~0.6 сек без перезагрузки).
+//  • Покрытие: карточки АЗС внутри «Где сейчас бензин?», блоки шторки
+//    (вердикт, цены, карта, прогноз, спойлер, шапка), строки топ-3 и
+//    списка АЗС, плитки пульса/сводки/точности, все попапы и плашки.
+//  • Форма льда стабильна (сид от класса+ширины): при перерисовке
+//    возвращается ТОТ ЖЕ рисунок, без мигания.
+//  • v5/v6 больше не дублируют лёд (их флаги выставлены), их старые
+//    узлы льда убираются один раз.
+// Вставить в САМЫЙ КОНЕЦ app.js, ПОСЛЕ v6. Ничего не удалять.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbNY27v7) return;
+window.__kbNY27v7 = 1;
+var now0 = new Date();
+if (now0 < new Date(2026, 11, 1) || now0 > new Date(2027, 0, 15, 23, 59, 59)) return;
+
+// ---------- 1. Стили льда ----------
+(function css() {
+  if (document.getElementById('kbny7css')) return;
+  var s = document.createElement('style');
+  s.id = 'kbny7css';
+  s.textContent =
+    '.kbny7-ice{position:absolute !important;top:0 !important;left:0 !important;right:0 !important;height:22px;' +
+    'pointer-events:none !important;z-index:6;margin:0 !important;padding:0 !important;' +
+    'border-top-left-radius:inherit;border-top-right-radius:inherit;overflow:hidden;}' +
+    '.kbny7-ice.kbny7-s{height:14px;}' +
+    '.kbny7-ice svg{display:block;width:100%;height:100%;}' +
+    'body.kb-night .kbny7-ice{opacity:.95;}';
+  document.head.appendChild(s);
+})();
+
+// ---------- 2. Генератор льда (кромка + округлые сосульки) ----------
+function rng32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function iceSvg(w, seed, small) {
+  var R = rng32(seed), gid = 'kbny7g' + seed;
+  var H = small ? 14 : 22, band = 2.6;
+  var P = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none">',
+    '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">',
+    '<stop offset="0" stop-color="rgba(255,255,255,.95)"/>',
+    '<stop offset=".35" stop-color="rgba(214,236,255,.75)"/>',
+    '<stop offset="1" stop-color="rgba(125,180,255,.18)"/></linearGradient></defs>'];
+  var n = Math.max(3, Math.round(w / 34)), step = w / n;
+  var d = 'M0 0 H' + w + ' V' + band;
+  for (var i = n - 1; i >= 0; i--) {
+    var x1 = (i + 1) * step, x0 = i * step, mid = (x0 + x1) / 2;
+    var dip = band + (small ? 2 : 3) + R() * (small ? 3 : 5);
+    d += ' C' + (x1 - step * .18).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (mid + step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + dip.toFixed(1);
+    d += ' C' + (mid - step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (x0 + step * .18).toFixed(1) + ' ' + band + ' ' + x0.toFixed(1) + ' ' + band;
+  }
+  d += ' Z';
+  P.push('<path d="' + d + '" fill="url(#' + gid + ')"/>');
+  var ni = small ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 3);
+  for (var k = 0; k < ni; k++) {
+    var x = (k + .5) * w / ni + (R() - .5) * step * .6;
+    var len = (small ? 6 : 10) + R() * (small ? 5 : 9);
+    var rw = 2 + R() * 1.6, rt = .9 + R() * .7, y2 = band + len;
+    P.push('<path d="M' + (x - rw).toFixed(1) + ' ' + band +
+      ' C' + (x - rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x - rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' C' + (x + rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + band +
+      ' Z" fill="url(#' + gid + ')"/>');
+    P.push('<path d="M' + (x - rw * .35).toFixed(1) + ' ' + (band + 1) +
+      ' Q' + (x - rw * .3).toFixed(1) + ' ' + (band + len * .6).toFixed(1) + ' ' + (x - rt * .4).toFixed(1) + ' ' + (y2 - rt - 1).toFixed(1) +
+      '" stroke="rgba(255,255,255,.7)" stroke-width=".7" fill="none" stroke-linecap="round"/>');
+  }
+  for (var sp = 0; sp < 2; sp++) {
+    P.push('<circle cx="' + (10 + R() * (w - 20)).toFixed(1) + '" cy="' + (1 + R() * 1.2).toFixed(1) + '" r=".6" fill="#fff" opacity=".85"/>');
+  }
+  P.push('<rect x="0" y="0" width="' + w + '" height="1" fill="rgba(255,255,255,.9)"/>');
+  P.push('</svg>');
+  return P.join('');
+}
+
+// ---------- 3. Кладём лёд, если его НЕТ (самовосстановление) ----------
+function ensureIce(el, small) {
+  if (!el || el.nodeType !== 1) return;
+  if (el.querySelector(':scope > i.kbny7-ice')) return; // уже лежит — не трогаем
+  // убираем старый лёд v5/v6 один раз и гасим их флаги, чтобы не дублировали
+  var old = el.querySelectorAll(':scope > .kbny5-ice,:scope > .kbny6-ice,:scope > .kbny6-sheen,:scope > .kbny6-inner');
+  for (var o = 0; o < old.length; o++) old[o].remove();
+  el.dataset.kbny5 = '1';
+  el.dataset.kbny6ice = '1';
+  el.dataset.kbny6sheen = '1';
+  el.dataset.kbny6inner = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var w = el.offsetWidth || 200;
+  var cls = el.getAttribute ? (el.getAttribute('class') || '') : '';
+  var seed = hash(cls + '|' + w + '|' + (el.id || ''));
+  var node = document.createElement('i');
+  node.className = 'kbny7-ice' + (small ? ' kbny7-s' : '');
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = iceSvg(w, seed, !!small);
+  el.insertBefore(node, el.firstChild);
+}
+function isSmall(el) {
+  return el.classList.contains('ctm-tile') || el.id === 'mnWrap' ||
+         el.classList.contains('kb-region-seg') || el.offsetHeight < 80;
+}
+
+// ---------- 4. Список плашек + запрет на мелкие внутренние элементы ----------
+var LIST = '.pulse-card,.top3,.mf-plate,.ctm-card,#kbSvCard,.hello-pop,.poll-pop,.install-pop,.react-pop,.advice-pop,' +
+  '.life-card,.wn-card,.kb-pred,.kb2-card,.kb-more,#kbRateCard,.kb-ip,.mquick,.shadow-card,#kbNearCard,#favFollowBar,.kb-bar,' +
+  '.ctm-tile,.kb-closebar,#lentiBox,#mnWrap,.kb-region-seg,.adv-card,.kbc-status,.card-facts,.card-maprow,.station-header,' +
+  '.card-ev,.folk-card,.sc-rowline,.acc-hero,.acc-big,.kbs-k,.kbs-win,.kbs-city,.t3-row,.srow-wrap,.help-item,.life-rel,' +
+  '.pulse-kpi,.pulse-d24,.pulse-feed,.pulse-quote,.mini-map-wrap,.hm-wrap,.card-btns,.kb-wiz,.mail-pop,.sc-pop,.tg-offer-pop';
+var DENY = '.adv-fuelgrid,.adv-fc,.f-tiles,.f-tile,.cf,.pr-row,.feedback-option,.kb-wiz-chip,.kb2-seg-b,.kb2-q,.rc-chip,.fb-fact,.tf,' +
+  '.adv-reaction,.kbr-star,.mn-item,.kb-region-seg button,.top3-tab,.mg-tab,.ctl-chip,.mail-reason,.poll-opt,.react-opt,' +
+  '.kbs-seg button,.kbs-sel,.ctm-play,.ctm-track,.adv-reactions,.adv-why,.adv-top,.adv-addr,.adv-actions,.kb-more-head,.kb-more-body';
+var SKIP_TAG = { BUTTON: 1, INPUT: 1, SELECT: 1, TEXTAREA: 1, A: 1, SVG: 1, IMG: 1, I: 1 };
+
+function climb(el, minW, maxW, minH, minR) {
+  while (el && el !== document.body) {
+    var cs = getComputedStyle(el);
+    var r = parseFloat(cs.borderRadius) || 0;
+    if (r >= minR && el.offsetHeight >= minH && el.offsetWidth >= minW && el.offsetWidth <= maxW) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+function leafCards(host) {
+  var all = host.querySelectorAll('*'), cands = [];
+  for (var i = 0; i < all.length && cands.length < 60; i++) {
+    var el = all[i];
+    if (SKIP_TAG[el.tagName]) continue;
+    if (el.classList.contains('kbny7-ice') || el.closest('.kbny7-ice')) continue;
+    if (el.matches(DENY)) continue;
+    if (el.offsetWidth < 110 || el.offsetHeight < 56) continue;
+    var cs = getComputedStyle(el);
+    if ((parseFloat(cs.borderRadius) || 0) < 12 || cs.position === 'fixed') continue;
+    cands.push(el);
+  }
+  // только самые внутренние карточки: контейнер, содержащий другую карточку, пропускаем
+  var out = [];
+  for (var a = 0; a < cands.length; a++) {
+    var hasInner = false;
+    for (var b = 0; b < cands.length; b++) {
+      if (b !== a && cands[a].contains(cands[b])) { hasInner = true; break; }
+    }
+    if (!hasInner) out.push(cands[a]);
+  }
+  return out;
+}
+
+// ---------- 5. Обход: список + поиск по тексту + эвристика ----------
+var lastScroll = 0;
+document.addEventListener('scroll', function () { lastScroll = performance.now(); }, { capture: true, passive: true });
+function idle() {
+  return !document.hidden &&
+    !document.body.classList.contains('is-swiping') &&
+    (performance.now() - lastScroll) > 250;
+}
+function sweep() {
+  if (!idle()) return;
+  var els = document.querySelectorAll(LIST);
+  for (var i = 0; i < els.length; i++) ensureIce(els[i], isSmall(els[i]));
+  // модалка «Где сейчас бензин?» и три плашки — по тексту, классы v0.6 не нужны
+  var LABELS = ['Где сейчас бензин?', 'Когда привезут?', 'Возможно есть?', 'Где бензин?'];
+  var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), node, hits = [];
+  while ((node = tw.nextNode())) {
+    var v = node.nodeValue || '';
+    for (var L = 0; L < LABELS.length; L++) if (v.indexOf(LABELS[L]) >= 0) { hits.push(node.parentElement); break; }
+    if (hits.length > 16) break;
+  }
+  var panels = [];
+  for (var h = 0; h < hits.length; h++) {
+    var card = climb(hits[h], 80, 560, 60, 12);
+    if (card) ensureIce(card, isSmall(card));
+    var panel = climb(hits[h], 260, 1200, 160, 14);
+    if (panel) { ensureIce(panel, false); panels.push(panel); }
+  }
+  // эвристика: неизвестные карточки v0.6 внутри пульса, модалок, шторки, советника
+  var hosts = panels.slice();
+  var extra = document.querySelectorAll('.pulse-card,.hello-pop.open,.poll-pop.open,.install-pop.open,.react-pop.open,#sheetBody,#advicePop.open,.kb-card-v2');
+  for (var e = 0; e < extra.length; e++) hosts.push(extra[e]);
+  for (var hh = 0; hh < hosts.length; hh++) {
+    var cards = leafCards(hosts[hh]);
+    for (var c = 0; c < cards.length; c++) ensureIce(cards[c], isSmall(cards[c]));
+  }
+}
+
+// ---------- 6. Триггеры: мутации (перерисовки), интервал, ресайз ----------
+var t7 = null;
+function queue() {
+  if (t7) return;
+  t7 = setTimeout(function () {
+    t7 = null;
+    if (!idle()) { queue(); return; }
+    try { sweep(); } catch (e) {}
+  }, 600);
+}
+new MutationObserver(function (muts) {
+  for (var i = 0; i < muts.length; i++) {
+    var t = muts[i].target;
+    if (t && t.closest && t.closest('.kbny7-ice,#kbny5wall,#kbnyGar5,#kbnyAura5,#kbny5snow')) continue;
+    queue(); return;
+  }
+}).observe(document.body, { childList: true, subtree: true });
+setInterval(function () { try { sweep(); } catch (e) {} }, 2500);
+var rz7 = null;
+window.addEventListener('resize', function () {
+  clearTimeout(rz7);
+  rz7 = setTimeout(function () { try { sweep(); } catch (e) {} }, 300);
+});
+try { sweep(); } catch (e) {}
+setTimeout(function () { try { sweep(); } catch (e) {} }, 800);
+})();
+// ============================================================
+// KB NEW YEAR 2027 v8 — ТОЧЕЧНАЯ ПРАВКА ЛЬДА (ДОПОЛНИТЕЛЬНЫЙ ПАК)
+//  • Убирает ОДНУ лишнюю ледяную полку: лёд на обёртке-сетке трёх
+//    цветных плашек (между названием города и рядом плашек).
+//    Лёд на верхней кромке панели и на каждой цветной плашке остаётся.
+//    Полка не возвращается: на обёртку ставится скрытая заглушка,
+//    которую v7 считает «лёд уже лежит» и больше не кладёт свой.
+//  • Добавляет лёд туда, где его не было: окна «Возможно есть топливо
+//    здесь» и «Топлива нет? Смотри когда появится!» + карточки внутри
+//    них (строки АЗС с голосами и карточки окон привоза).
+//  • Самовосстановление: после любой перерисовки окон лёд возвращается
+//    сам (~0.6 сек), полка остаётся убранной.
+// Вставить в САМЫЙ КОНЕЦ app.js, ПОСЛЕ v7. Ничего не удалять.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbNY27v8) return;
+window.__kbNY27v8 = 1;
+var now0 = new Date();
+if (now0 < new Date(2026, 11, 1) || now0 > new Date(2027, 0, 15, 23, 59, 59)) return;
+
+// ---------- 1. Стили льда (те же, что v7; работают и без v7) ----------
+(function css() {
+  if (document.getElementById('kbny8css')) return;
+  var s = document.createElement('style');
+  s.id = 'kbny8css';
+  s.textContent =
+    '.kbny8-ice{position:absolute !important;top:0 !important;left:0 !important;right:0 !important;height:22px;' +
+    'pointer-events:none !important;z-index:6;margin:0 !important;padding:0 !important;' +
+    'border-top-left-radius:inherit;border-top-right-radius:inherit;overflow:hidden;}' +
+    '.kbny8-ice.kbny8-s{height:14px;}' +
+    '.kbny8-ice svg{display:block;width:100%;height:100%;}' +
+    'body.kb-night .kbny8-ice{opacity:.95;}';
+  document.head.appendChild(s);
+})();
+
+// ---------- 2. Генератор льда (кромка + округлые сосульки) ----------
+function rng32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function iceSvg(w, seed, small) {
+  var R = rng32(seed), gid = 'kbny8g' + seed;
+  var H = small ? 14 : 22, band = 2.6;
+  var P = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none">',
+    '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">',
+    '<stop offset="0" stop-color="rgba(255,255,255,.95)"/>',
+    '<stop offset=".35" stop-color="rgba(214,236,255,.75)"/>',
+    '<stop offset="1" stop-color="rgba(125,180,255,.18)"/></linearGradient></defs>'];
+  var n = Math.max(3, Math.round(w / 34)), step = w / n;
+  var d = 'M0 0 H' + w + ' V' + band;
+  for (var i = n - 1; i >= 0; i--) {
+    var x1 = (i + 1) * step, x0 = i * step, mid = (x0 + x1) / 2;
+    var dip = band + (small ? 2 : 3) + R() * (small ? 3 : 5);
+    d += ' C' + (x1 - step * .18).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (mid + step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + dip.toFixed(1);
+    d += ' C' + (mid - step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (x0 + step * .18).toFixed(1) + ' ' + band + ' ' + x0.toFixed(1) + ' ' + band;
+  }
+  d += ' Z';
+  P.push('<path d="' + d + '" fill="url(#' + gid + ')"/>');
+  var ni = small ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 3);
+  for (var k = 0; k < ni; k++) {
+    var x = (k + .5) * w / ni + (R() - .5) * step * .6;
+    var len = (small ? 6 : 10) + R() * (small ? 5 : 9);
+    var rw = 2 + R() * 1.6, rt = .9 + R() * .7, y2 = band + len;
+    P.push('<path d="M' + (x - rw).toFixed(1) + ' ' + band +
+      ' C' + (x - rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x - rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' C' + (x + rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + band +
+      ' Z" fill="url(#' + gid + ')"/>');
+    P.push('<path d="M' + (x - rw * .35).toFixed(1) + ' ' + (band + 1) +
+      ' Q' + (x - rw * .3).toFixed(1) + ' ' + (band + len * .6).toFixed(1) + ' ' + (x - rt * .4).toFixed(1) + ' ' + (y2 - rt - 1).toFixed(1) +
+      '" stroke="rgba(255,255,255,.7)" stroke-width=".7" fill="none" stroke-linecap="round"/>');
+  }
+  for (var sp = 0; sp < 2; sp++) {
+    P.push('<circle cx="' + (10 + R() * (w - 20)).toFixed(1) + '" cy="' + (1 + R() * 1.2).toFixed(1) + '" r=".6" fill="#fff" opacity=".85"/>');
+  }
+  P.push('<rect x="0" y="0" width="' + w + '" height="1" fill="rgba(255,255,255,.9)"/>');
+  P.push('</svg>');
+  return P.join('');
+}
+
+// ---------- 3. Кладём лёд (класс kbny7+kbny8: v7 видит «уже лежит») ----------
+function ensureIce(el, small) {
+  if (!el || el.nodeType !== 1) return;
+  if (el.querySelector(':scope > i.kbny8-ice')) return;
+  var old = el.querySelectorAll(':scope > .kbny5-ice,:scope > .kbny6-ice,:scope > .kbny7-ice');
+  for (var o = 0; o < old.length; o++) old[o].remove();
+  el.dataset.kbny5 = '1';
+  el.dataset.kbny6ice = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var w = el.offsetWidth || 200;
+  var cls = el.getAttribute ? (el.getAttribute('class') || '') : '';
+  var seed = hash(cls + '|' + w + '|' + (el.id || ''));
+  var node = document.createElement('i');
+  node.className = 'kbny7-ice kbny8-ice' + (small ? ' kbny8-s' : '');
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = iceSvg(w, seed, !!small);
+  el.insertBefore(node, el.firstChild);
+}
+function isSmall(el) {
+  return el.classList.contains('ctm-tile') || el.offsetHeight < 80;
+}
+
+// ---------- 4. Убираем полку над рядом цветных плашек ----------
+function killIce(p) {
+  var ch = [].slice.call(p.children);
+  for (var i = 0; i < ch.length; i++) {
+    var c = ch[i];
+    if (c.tagName === 'I' && /kbny[5678]-ice/.test(c.className) && c.style.display !== 'none') c.remove();
+  }
+}
+function placeholder(p) {
+  if (p.querySelector(':scope > i.kbny8-ice')) return;
+  var i = document.createElement('i');
+  i.className = 'kbny7-ice kbny8-ice';
+  i.style.display = 'none';
+  i.setAttribute('aria-hidden', 'true');
+  p.insertBefore(i, p.firstChild);
+  p.dataset.kbny5 = '1';
+  p.dataset.kbny6ice = '1';
+}
+function climb(el, minW, maxW, minH, minR) {
+  while (el && el !== document.body) {
+    var cs = getComputedStyle(el);
+    var r = parseFloat(cs.borderRadius) || 0;
+    if (r >= minR && el.offsetHeight >= minH && el.offsetWidth >= minW && el.offsetWidth <= maxW) return el;
+    el = el.parentElement;
+  }
+  return null;
+}
+function textNodes(labels) {
+  var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), node, hits = [];
+  while ((node = tw.nextNode())) {
+    var v = node.nodeValue || '';
+    for (var i = 0; i < labels.length; i++) if (v.indexOf(labels[i]) >= 0) { hits.push(node.parentElement); break; }
+    if (hits.length > 24) break;
+  }
+  return hits;
+}
+function suppressTriShelf() {
+  var cards = textNodes(['Где бензин?', 'Когда привезут?', 'Возможно есть?']);
+  var done = [];
+  for (var i = 0; i < cards.length; i++) {
+    var card = climb(cards[i], 80, 560, 50, 12);
+    if (!card) continue;
+    var p = card.parentElement;
+    // только обёртка-сетка (низкая), НЕ сама большая панель
+    if (!p || p === document.body || p.offsetHeight > 320) continue;
+    if (done.indexOf(p) >= 0) continue;
+    done.push(p);
+    killIce(p);
+    placeholder(p);
+  }
+  var g = document.querySelector('.pulse-kpis');
+  if (g) { killIce(g); placeholder(g); }
+}
+
+// ---------- 5. Лёд на двух окнах и их карточках ----------
+var DENY = '.mf-votes,.mf-top,.mf-addr,.mf-score,.mf-head,.mf-sub,.adv-fuelgrid,.adv-fc,.f-tiles,.f-tile,.cf,.pr-row,' +
+  '.feedback-option,.kb-wiz-chip,.kb2-seg-b,.kb2-q,.rc-chip,.fb-fact,.tf,.adv-reaction,.kbr-star,.mn-item,' +
+  '.top3-tab,.mg-tab,.ctl-chip,.mail-reason,.poll-opt,.react-opt,.kbs-seg button,.kbs-sel,.ctm-play,.ctm-track,' +
+  '.adv-reactions,.adv-why,.adv-top,.adv-addr,.adv-actions,.kb-more-head,.kb-more-body';
+var SKIP_TAG = { BUTTON: 1, INPUT: 1, SELECT: 1, TEXTAREA: 1, A: 1, SVG: 1, IMG: 1, I: 1 };
+function leafCards(host) {
+  var all = host.querySelectorAll('*'), cands = [];
+  for (var i = 0; i < all.length && cands.length < 60; i++) {
+    var el = all[i];
+    if (SKIP_TAG[el.tagName]) continue;
+    if (el.classList.contains('kbny8-ice') || el.closest('.kbny8-ice')) continue;
+    if (el.matches(DENY)) continue;
+    if (el.offsetWidth < 110 || el.offsetHeight < 56) continue;
+    var cs = getComputedStyle(el);
+    if ((parseFloat(cs.borderRadius) || 0) < 12 || cs.position === 'fixed') continue;
+    cands.push(el);
+  }
+  var out = [];
+  for (var a = 0; a < cands.length; a++) {
+    var hasInner = false;
+    for (var b = 0; b < cands.length; b++) if (b !== a && cands[a].contains(cands[b])) { hasInner = true; break; }
+    if (!hasInner) out.push(cands[a]);
+  }
+  return out;
+}
+function iceModals() {
+  var hits = textNodes(['Возможно есть топливо здесь', 'Топлива нет? Смотри когда появится!']);
+  var panels = [];
+  for (var i = 0; i < hits.length; i++) {
+    var panel = climb(hits[i], 260, 1200, 200, 14);
+    if (!panel || panels.indexOf(panel) >= 0) continue;
+    panels.push(panel);
+    ensureIce(panel, false);
+    var cards = leafCards(panel);
+    for (var c = 0; c < cards.length; c++) ensureIce(cards[c], isSmall(cards[c]));
+  }
+}
+
+// ---------- 6. Обход: только в простое, самовосстановление ----------
+var lastScroll = 0;
+document.addEventListener('scroll', function () { lastScroll = performance.now(); }, { capture: true, passive: true });
+function idle() {
+  return !document.hidden &&
+    !document.body.classList.contains('is-swiping') &&
+    (performance.now() - lastScroll) > 250;
+}
+function sweep() {
+  if (!idle()) return;
+  try { suppressTriShelf(); } catch (e) {}
+  try { iceModals(); } catch (e) {}
+}
+var t8 = null;
+function queue() {
+  if (t8) return;
+  t8 = setTimeout(function () {
+    t8 = null;
+    if (!idle()) { queue(); return; }
+    sweep();
+  }, 600);
+}
+new MutationObserver(function (muts) {
+  for (var i = 0; i < muts.length; i++) {
+    var t = muts[i].target;
+    if (t && t.closest && t.closest('.kbny8-ice,.kbny7-ice,#kbny5wall,#kbnyGar5,#kbnyAura5,#kbny5snow')) continue;
+    queue(); return;
+  }
+}).observe(document.body, { childList: true, subtree: true });
+setInterval(sweep, 2500);
+var rz8 = null;
+window.addEventListener('resize', function () {
+  clearTimeout(rz8);
+  rz8 = setTimeout(sweep, 300);
+});
+sweep();
+setTimeout(sweep, 800);
+})();
+// ============================================================
+// KB NEW YEAR 2027 v9 — МГНОВЕННЫЙ ЛЁД (БЕЗ ЗАДЕРЖКИ ПРИ ОТКРЫТИИ)
+// additive: не заменяет v5–v8.
+//  • Причина задержки: v7/v8 клали лёд по дебаунсу 600мс + интервалу
+//    2.5с + условию «не скроллит». Открытие окна даёт скролл-события и
+//    анимацию, поэтому лёд «догонял» окно.
+//  • v9 кладёт лёд СИНХРОННО в MutationObserver в момент добавления
+//    узлов окна (до первой отрисовки) + перехватывает открытие окон и
+//    смену класса open/show — окно открывается уже со льдом.
+//  • Не дублирует v7/v8: если на плашке уже есть любой лёд (7/8/9) —
+//    пропускает; скрытая заглушка v8 (убранная полка) тоже считается.
+//  • Бюджет работы на кадр, чтобы не тормозить; тяжёлый полный обход
+//    остаётся у v7/v8 по расписанию.
+// Вставить в САМЫЙ КОНЕЦ app.js, ПОСЛЕ v8. Ничего не удалять.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbNY27v9) return;
+window.__kbNY27v9 = 1;
+var now0 = new Date();
+if (now0 < new Date(2026, 11, 1) || now0 > new Date(2027, 0, 15, 23, 59, 59)) return;
+
+// ---------- 1. Стили (те же, что v7/v8; работают и без них) ----------
+(function css() {
+  if (document.getElementById('kbny9css')) return;
+  var s = document.createElement('style');
+  s.id = 'kbny9css';
+  s.textContent =
+    '.kbny9-ice{position:absolute !important;top:0 !important;left:0 !important;right:0 !important;height:22px;' +
+    'pointer-events:none !important;z-index:6;margin:0 !important;padding:0 !important;' +
+    'border-top-left-radius:inherit;border-top-right-radius:inherit;overflow:hidden;}' +
+    '.kbny9-ice.kbny9-s{height:14px;}' +
+    '.kbny9-ice svg{display:block;width:100%;height:100%;}' +
+    'body.kb-night .kbny9-ice{opacity:.95;}';
+  document.head.appendChild(s);
+})();
+
+// ---------- 2. Генератор льда (кромка + округлые сосульки) ----------
+function rng32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash(s) {
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function iceSvg(w, seed, small) {
+  var R = rng32(seed), gid = 'kbny9g' + seed;
+  var H = small ? 14 : 22, band = 2.6;
+  var P = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none">',
+    '<defs><linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + H + '">',
+    '<stop offset="0" stop-color="rgba(255,255,255,.95)"/>',
+    '<stop offset=".35" stop-color="rgba(214,236,255,.75)"/>',
+    '<stop offset="1" stop-color="rgba(125,180,255,.18)"/></linearGradient></defs>'];
+  var n = Math.max(3, Math.round(w / 34)), step = w / n;
+  var d = 'M0 0 H' + w + ' V' + band;
+  for (var i = n - 1; i >= 0; i--) {
+    var x1 = (i + 1) * step, x0 = i * step, mid = (x0 + x1) / 2;
+    var dip = band + (small ? 2 : 3) + R() * (small ? 3 : 5);
+    d += ' C' + (x1 - step * .18).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (mid + step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + mid.toFixed(1) + ' ' + dip.toFixed(1);
+    d += ' C' + (mid - step * .16).toFixed(1) + ' ' + dip.toFixed(1) + ' ' + (x0 + step * .18).toFixed(1) + ' ' + band + ' ' + x0.toFixed(1) + ' ' + band;
+  }
+  d += ' Z';
+  P.push('<path d="' + d + '" fill="url(#' + gid + ')"/>');
+  var ni = small ? 1 + Math.floor(R() * 2) : 2 + Math.floor(R() * 3);
+  for (var k = 0; k < ni; k++) {
+    var x = (k + .5) * w / ni + (R() - .5) * step * .6;
+    var len = (small ? 6 : 10) + R() * (small ? 5 : 9);
+    var rw = 2 + R() * 1.6, rt = .9 + R() * .7, y2 = band + len;
+    P.push('<path d="M' + (x - rw).toFixed(1) + ' ' + band +
+      ' C' + (x - rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x - rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + x.toFixed(1) + ' ' + y2.toFixed(1) +
+      ' C' + (x + rt).toFixed(1) + ' ' + (y2 - rt).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + (band + len * .55).toFixed(1) + ' ' + (x + rw).toFixed(1) + ' ' + band +
+      ' Z" fill="url(#' + gid + ')"/>');
+    P.push('<path d="M' + (x - rw * .35).toFixed(1) + ' ' + (band + 1) +
+      ' Q' + (x - rw * .3).toFixed(1) + ' ' + (band + len * .6).toFixed(1) + ' ' + (x - rt * .4).toFixed(1) + ' ' + (y2 - rt - 1).toFixed(1) +
+      '" stroke="rgba(255,255,255,.7)" stroke-width=".7" fill="none" stroke-linecap="round"/>');
+  }
+  for (var sp = 0; sp < 2; sp++) {
+    P.push('<circle cx="' + (10 + R() * (w - 20)).toFixed(1) + '" cy="' + (1 + R() * 1.2).toFixed(1) + '" r=".6" fill="#fff" opacity=".85"/>');
+  }
+  P.push('<rect x="0" y="0" width="' + w + '" height="1" fill="rgba(255,255,255,.9)"/>');
+  P.push('</svg>');
+  return P.join('');
+}
+
+// ---------- 3. Кладём лёд, если его ещё нет (любой из 7/8/9) ----------
+function hasIce(el) {
+  return !!el.querySelector(':scope > i.kbny7-ice, :scope > i.kbny8-ice, :scope > i.kbny9-ice');
+}
+function ensureIce(el, small) {
+  if (!el || el.nodeType !== 1 || hasIce(el)) return;
+  el.dataset.kbny5 = '1';
+  el.dataset.kbny6ice = '1';
+  el.dataset.kbny6sheen = '1';
+  el.dataset.kbny6inner = '1';
+  try { if (getComputedStyle(el).position === 'static') el.style.position = 'relative'; } catch (e) {}
+  var w = el.offsetWidth || 200;
+  var cls = el.getAttribute ? (el.getAttribute('class') || '') : '';
+  var seed = hash(cls + '|' + w + '|' + (el.id || ''));
+  var node = document.createElement('i');
+  node.className = 'kbny7-ice kbny8-ice kbny9-ice' + (small ? ' kbny9-s' : '');
+  node.setAttribute('aria-hidden', 'true');
+  node.innerHTML = iceSvg(w, seed, !!small);
+  el.insertBefore(node, el.firstChild);
+}
+function isSmall(el) {
+  return el.classList.contains('ctm-tile') || el.offsetHeight < 80;
+}
+
+// ---------- 4. Быстрый проход по поддереву (синхронно, с бюджетом) ----------
+var DENY = '.mf-votes,.mf-top,.mf-addr,.mf-score,.mf-head,.mf-sub,.adv-fuelgrid,.adv-fc,.f-tiles,.f-tile,.cf,.pr-row,' +
+  '.feedback-option,.kb-wiz-chip,.kb2-seg-b,.kb2-q,.rc-chip,.fb-fact,.tf,.adv-reaction,.kbr-star,.mn-item,' +
+  '.top3-tab,.mg-tab,.ctl-chip,.mail-reason,.poll-opt,.react-opt,.kbs-seg button,.kbs-sel,.ctm-play,.ctm-track,' +
+  '.adv-reactions,.adv-why,.adv-top,.adv-addr,.adv-actions,.kb-more-head,.kb-more-body,.pulse-kpis';
+var SKIP_TAG = { BUTTON: 1, INPUT: 1, SELECT: 1, TEXTAREA: 1, A: 1, SVG: 1, IMG: 1, I: 1 };
+var budget = 0;
+function cardLike(el) {
+  if (SKIP_TAG[el.tagName]) return false;
+  if (el.classList.contains('kbny9-ice') || el.closest('.kbny9-ice')) return false;
+  if (el.matches(DENY)) return false;
+  if (el.offsetWidth < 110 || el.offsetHeight < 56) return false;
+  var cs = getComputedStyle(el);
+  return (parseFloat(cs.borderRadius) || 0) >= 12 && cs.position !== 'fixed';
+}
+function iceSubtree(root) {
+  if (!root || root.nodeType !== 1 || budget <= 0) return;
+  // сама панель окна
+  var cs0 = getComputedStyle(root);
+  if ((parseFloat(cs0.borderRadius) || 0) >= 14 && root.offsetWidth >= 260 && root.offsetHeight >= 200) {
+    ensureIce(root, false); budget--;
+  }
+  var all = root.querySelectorAll('*'), cands = [];
+  for (var i = 0; i < all.length && cands.length < 60; i++) {
+    if (budget <= 0) break;
+    if (cardLike(all[i])) cands.push(all[i]);
+  }
+  for (var a = 0; a < cands.length && budget > 0; a++) {
+    var hasInner = false;
+    for (var b = 0; b < cands.length; b++) if (b !== a && cands[a].contains(cands[b])) { hasInner = true; break; }
+    if (hasInner) continue;
+    ensureIce(cands[a], isSmall(cands[a])); budget--;
+  }
+}
+
+// ---------- 5. Синхронно на добавление узлов + на открытие окна ----------
+function inDecor(n) {
+  return n && n.nodeType === 1 && n.closest &&
+    n.closest('.kbny9-ice,.kbny8-ice,.kbny7-ice,#kbny5wall,#kbnyGar5,#kbnyAura5,#kbny5snow');
+}
+new MutationObserver(function (muts) {
+  budget = 220; // бюджет на кадр: не тормозим даже при большой перерисовке
+  for (var i = 0; i < muts.length && budget > 0; i++) {
+    var m = muts[i];
+    if (inDecor(m.target)) continue;
+    for (var j = 0; j < m.addedNodes.length && budget > 0; j++) {
+      var n = m.addedNodes[j];
+      if (n.nodeType === 1 && !inDecor(n)) iceSubtree(n);
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
+// смена класса open/show на уже существующем окне (контент был в DOM)
+new MutationObserver(function (muts) {
+  budget = 220;
+  for (var i = 0; i < muts.length && budget > 0; i++) {
+    var t = muts[i].target;
+    if (!t || t.nodeType !== 1 || t === document.body || inDecor(t)) continue;
+    var cl = t.className || '';
+    if (typeof cl !== 'string') continue;
+    if (/\bopen\b|\bshow\b|\bvisible\b/.test(cl)) iceSubtree(t);
+  }
+}).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+
+// перехват функций открытия окон (если они глобальные) — лёд сразу и после асинхронной отрисовки
+['openSheet', 'showSheet', 'openAdvice', 'showAdvice', 'openMaybeFuel', 'showMaybeFuel', 'openForecast', 'showForecast',
+ 'openHello', 'showHello', 'openPoll', 'openInstall', 'openRate', 'openHelp', 'openMail', 'openLife', 'openWin',
+ 'openReact', 'openTgOffer', 'openScore', 'openNowcard', 'showNowcard'].forEach(function (name) {
+  var fn = window[name];
+  if (typeof fn !== 'function' || fn.__kbny9) return;
+  var wrapped = function () {
+    var r = fn.apply(this, arguments);
+    budget = 220; try { iceSubtree(document.body); } catch (e) {}
+    setTimeout(function () { budget = 220; try { iceSubtree(document.body); } catch (e) {} }, 0);
+    setTimeout(function () { budget = 220; try { iceSubtree(document.body); } catch (e) {} }, 120);
+    setTimeout(function () { budget = 220; try { iceSubtree(document.body); } catch (e) {} }, 400);
+    return r;
+  };
+  wrapped.__kbny9 = 1;
+  window[name] = wrapped;
+});
+
+// первый экран — сразу со льдом
+budget = 600;
+try { iceSubtree(document.body); } catch (e) {}
+})();
+// ============================================================
+// KB UPDATES NY v10 — панель «Обновления сайта» + карточка 0.6.4
+// additive: НЕ заменяет предыдущие паки.
+// 1) Лечит пустую панель обновлений: раньше она наполнялась только
+//    внутри успешной сетевой загрузки start(); при заходе из кэша/
+//    офлайна или сбое рендера #wnBody оставался пустым. Теперь пак
+//    наполняет панель сразу и самовосстанавливает её, если очистят.
+// 2) Добавляет в начало WHATS_NEW карточку v0.6.4 «С наступающим
+//    2027 годом!»: пожелания водителям + благодарность за то, что
+//    пользуются сайтом. Она же подхватывается линзой «что нового?».
+// Вставить в САМЫЙ КОНЕЦ app.js. Ничего не удалять.
+// ============================================================
+(function () {
+'use strict';
+if (window.__kbUpdatesNy10) return;
+window.__kbUpdatesNy10 = 1;
+
+// ---------- 1. Карточка обновления 0.6.4 ----------
+var NY_ENTRY = {
+  id: 'v064-ny2027',
+  date: '11.12.26',
+  tag: 'v0.6.4',
+  title: 'С наступающим 2027 годом!',
+  img: 'v0.6.4.webp',
+  lead: 'КогдаБенз встречает 2027 год в зимнем оформлении: гирлянда над шапкой, сосульки на плашках, живой снег и отсчёт до боя курантов. Но главное в этом обновлении — не снег. Мы хотим сказать спасибо вам и пожелать того, что действительно важно за рулём.',
+  steps: [
+    ['Полного бака и короткой очереди', 'Пусть в 2027 году топливо находится рядом и вовремя, а очередь перед колонкой будет короче вашей любимой песни. Мы будем стараться: прогнозы окон привоза становятся точнее с каждой вашей отметкой.'],
+    ['Зелёной волны и исправной машины', 'Пусть дорога будет светлой, навигация — честной, а машина заводится в любой мороз. Меньше глушилок и больше понятных маршрутов: ручную точку под РЭБ мы уже умеем, будем улучшать дальше.'],
+    ['Тёплой кабины и спокойных рейсов', 'Пусть близкие ждут дома, а рейсы заканчиваются вовремя. Если топливо пропало — не паникуйте: «Куда ехать» подберёт ближайшую заправку, а бот в Телеграме напишет, когда привезут на вашу.'],
+    ['Спасибо, что вы с нами', 'Каждая ваша отметка о топливе и очереди — это чей-то сэкономленный час и чей-то полный бак. Спасибо, что пользуетесь КогдаБенз, отмечаете заправки и помогаете другим водителям. С наступающим 2027 годом! 🎄']
+  ],
+  why: 'Зачем: сервис живёт водителями. В 2027 году мы продолжим делать подсказки честнее и точнее — а зимнее оформление пусть просто поднимает настроение, пока вы ждёте привоза. Спасибо, что вы с нами.'
+};
+try {
+  if (typeof WHATS_NEW !== 'undefined' && WHATS_NEW && WHATS_NEW.unshift) {
+    var dup = false;
+    for (var i = 0; i < WHATS_NEW.length; i++) if (WHATS_NEW[i] && WHATS_NEW[i].id === NY_ENTRY.id) dup = true;
+    if (!dup) WHATS_NEW.unshift(NY_ENTRY);
+  }
+} catch (e) {}
+
+// ---------- 2. Наполнение и самовосстановление панели ----------
+function host() {
+  var el = document.getElementById('wnBody');
+  if (el) return el;
+  var panels = document.querySelectorAll('.panel');
+  var last = panels[panels.length - 1];
+  return last ? (last.querySelector('.panel-scroll') || last) : null;
+}
+function manualPaint(box) {
+  var list = (typeof WHATS_NEW !== 'undefined' && WHATS_NEW && WHATS_NEW.length) ? WHATS_NEW : [NY_ENTRY];
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var w = list[i];
+    if (typeof wnCardHtml === 'function') { html += wnCardHtml(w); continue; }
+    html += '<div class="wn-card"><div class="wn-title">' + (w.title || '') + '</div>' +
+      '<div class="wn-lead">' + (w.lead || '') + '</div>' +
+      (w.steps || []).map(function (s, k) {
+        return '<div class="install-step"><b>' + (k + 1) + '</b><span style="min-width:0;color:#71809c;font-weight:400;line-height:1.45"><i style="display:block;font-style:italic;font-weight:850;color:#14213d;margin-bottom:3px">' + s[0] + '</i>' + s[1] + '</span></div>';
+      }).join('') +
+      '<div class="wn-why">' + (w.why || '') + '</div></div>';
+  }
+  box.innerHTML = html;
+}
+function paint() {
+  var box = host();
+  if (!box) return;
+  if (box.querySelector('.wn-card')) return; // уже наполнена — не трогаем
+  try {
+    if (typeof renderWhatsNewPanel === 'function') renderWhatsNewPanel();
+  } catch (e) {}
+  if (!box.querySelector('.wn-card')) manualPaint(box);
+  // линза «что нового?» подхватывает свежую карточку
+  try { if (typeof lentiRender === 'function') lentiRender(); } catch (e) {}
+}
+var t10 = null;
+function queuePaint() {
+  if (t10) return;
+  t10 = setTimeout(function () { t10 = null; try { paint(); } catch (e) {} }, 300);
+}
+paint();
+setTimeout(paint, 800);
+setTimeout(paint, 2500);
+setTimeout(paint, 6000);
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') queuePaint();
+});
+// если панель очистили (перерисовка/сбой) — возвращаем содержимое
+var box0 = host();
+if (box0) {
+  new MutationObserver(function () {
+    if (!box0.querySelector('.wn-card')) queuePaint();
+  }).observe(box0, { childList: true });
+}
+// панель могли создать позже (ленивая разметка) — ищем её заново
+setInterval(function () {
+  var b = host();
+  if (b && b !== box0) {
+    box0 = b;
+    new MutationObserver(function () {
+      if (!box0.querySelector('.wn-card')) queuePaint();
+    }).observe(box0, { childList: true });
+    queuePaint();
+  } else if (b && !b.querySelector('.wn-card')) {
+    queuePaint();
+  }
+}, 4000);
+})();
 var busy = false, raf = 0;
 function ensure() {
   var pop = fuelPanel();
