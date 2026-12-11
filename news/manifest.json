@@ -1,44 +1,44 @@
 {
  "used": {
   "loss": [
-   "loss:4",
-   "loss:1",
-   "loss:2",
    "loss:5",
    "loss:0",
    "loss:6",
    "loss:3",
-   "loss:7"
+   "loss:7",
+   "loss:3",
+   "loss:4",
+   "loss:1"
   ],
   "ret": [
-   "ret:0",
-   "ret:4",
-   "ret:2",
    "ret:5",
    "ret:6",
    "ret:7",
    "ret:3",
-   "ret:3"
+   "ret:3",
+   "ret:1",
+   "ret:0",
+   "ret:4"
   ],
   "deficit": [
+   "deficit:2",
+   "deficit:4",
    "deficit:1",
    "deficit:3",
    "deficit:0",
    "deficit:5",
-   "deficit:6",
-   "deficit:6",
-   "deficit:7",
-   "deficit:2"
+   "deficit:1",
+   "deficit:6"
   ],
   "acc": [
-   "acc:7",
    "acc:6",
    "acc:3",
    "acc:5",
    "acc:0",
    "acc:2",
    "acc:4",
-   "acc:7"
+   "acc:7",
+   "acc:1"
   ],
   "queue": [
    "queue:1",
@@ -461,5 +461,19 @@
  "deficit-spb-20261210": "2026-12-10T09:17:33.487Z",
  "deficit-vnovgorod-20261210": "2026-12-10T09:17:33.487Z",
  "deficit-cheboksary-20261210": "2026-12-10T09:17:33.487Z",
- "tochnost-20261210": "2026-12-10T09:17:33.487Z"
+ "tochnost-20261210": "2026-12-10T09:17:33.487Z",
+ "volna-uhod-south-20261211": "2026-12-11T06:29:02.223Z",
+ "volna-vozvrat-south-20261211": "2026-12-11T06:29:02.223Z",
+ "volna-uhod-northwest-20261211": "2026-12-11T06:29:02.223Z",
+ "volna-vozvrat-northwest-20261211": "2026-12-11T06:29:02.223Z",
+ "volna-uhod-chuvashia-20261211": "2026-12-11T06:29:02.223Z",
+ "volna-vozvrat-chuvashia-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-sochi-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-rostov-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-anapa-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-stavropol-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-krasnodar-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-novorossiysk-20261211": "2026-12-11T06:29:02.223Z",
+ "deficit-spb-20261211": "2026-12-11T06:29:02.223Z",
+ "tochnost-20261211": "2026-12-11T06:29:02.223Z"
 }
