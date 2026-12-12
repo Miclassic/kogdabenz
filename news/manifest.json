@@ -25,7 +25,7 @@
    "deficit:3",
    "deficit:0",
    "deficit:5",
-   "deficit:1",
+   "deficit:3",
    "deficit:6",
    "deficit:7",
    "deficit:2"
@@ -486,5 +486,14 @@
  "deficit-sochi-20261212": "2026-12-12T02:18:41.020Z",
  "ocheredi-krasnodar-20261212": "2026-12-12T02:18:41.020Z",
  "deficit-spb-20261212": "2026-12-12T02:18:41.020Z",
- "tochnost-20261212": "2026-12-12T02:18:41.020Z"
+ "tochnost-20261212": "2026-12-12T02:18:41.020Z",
+ "deficit-novorossiysk-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-rostov-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-stavropol-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-krasnodar-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-anapa-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-kolpino-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-vnovgorod-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-gatchina-20261212": "2026-12-12T20:31:20.467Z",
+ "deficit-cheboksary-20261212": "2026-12-12T20:31:20.467Z"
 }
