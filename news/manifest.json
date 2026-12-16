@@ -21,14 +21,14 @@
    "ret:3"
   ],
   "deficit": [
-   "deficit:1",
-   "deficit:7",
-   "deficit:6",
    "deficit:4",
    "deficit:2",
    "deficit:4",
    "deficit:0",
-   "deficit:5"
+   "deficit:5",
+   "deficit:3",
+   "deficit:1",
+   "deficit:7"
   ],
   "acc": [
    "acc:4",
@@ -573,5 +573,8 @@
  "deficit-spb-20261216": "2026-12-16T07:55:56.148Z",
  "deficit-vnovgorod-20261216": "2026-12-16T07:55:56.148Z",
  "deficit-cheboksary-20261216": "2026-12-16T07:55:56.148Z",
- "tochnost-20261216": "2026-12-16T07:55:56.148Z"
+ "tochnost-20261216": "2026-12-16T07:55:56.148Z",
+ "deficit-krymsk-20261216": "2026-12-16T19:22:25.948Z",
+ "deficit-anapa-20261216": "2026-12-16T19:22:25.948Z",
+ "deficit-vsevolozhsk-20261216": "2026-12-16T19:22:25.948Z"
 }
